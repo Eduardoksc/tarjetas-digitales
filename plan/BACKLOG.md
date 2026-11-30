@@ -10,7 +10,6 @@ Las tareas **S** salen de la auditoría de seguridad de Cloudflare y las **W**, 
 
 | # | Tarea | Quién | Estado |
 |---|---|---|---|
-| S2 | El botón "Publicar cambios ahora" usa un token que solo dispara la publicación (`workflow_dispatch`, permiso Actions), no uno que puede escribir en el repositorio. Claude cambia el script y la guía; tú creas el token nuevo y borras el viejo. | Claude + Eduardo | Hecho en código (30 nov 2026): el script usa `workflow_dispatch`. Falta el token nuevo, borrar el viejo y quitar `repository_dispatch` del robot |
 | S3 | Revisar en Cloudflare: el plan, que Functions siga sirviendo las tarjetas si se acaba el cupo diario ("fail open") y una regla de límite de pedidos para las tarjetas, `/ir/`, `/premios/` y `/caja/`. | Eduardo (Claude te guía) | Guía lista en GUIA_PASO_A_PASO.md (PASO 4); falta hacerlo en Cloudflare |
 | S4 | Revisar quién puede editar la hoja y que las claves de panel sean largas y al azar (cambiar las que no). | Eduardo | Pendiente |
 | B02 | Probar en un celular real el formulario a WhatsApp, con y sin JavaScript (que los espacios no lleguen como `+`). | Eduardo | Pendiente |
@@ -98,6 +97,7 @@ Lo que se termine en cada sprint baja aquí, con la fecha.
 
 | # | Tarea | Fecha |
 |---|---|---|
+| S2 | El botón "Publicar cambios ahora" usa `workflow_dispatch` con un token de solo **Actions: Read and write**; probado desde la hoja. El robot ya no acepta `repository_dispatch` | 30 nov 2026 |
 | S1 | GitHub Pages apagado: el robot publica solo en Cloudflare, el cumpleaños ya no acepta envíos desde `github.io` y el sitio de github.io está despublicado (`panel.json` responde 404) | 30 nov 2026 |
 | — | MVP de la tarjeta, contador y panel (ver el PRD, sección 4) | 11 nov 2026 |
 | — | Auditoría de seguridad (Cloudflare) y revisión web (Google) | 22 nov 2026 |

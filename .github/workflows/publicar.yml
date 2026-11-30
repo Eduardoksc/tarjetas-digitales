@@ -3,7 +3,7 @@
 #   1) subes cambios al repositorio (push)
 #   2) pasan 10 minutos (lee la hoja y publica solo si algo cambió)
 #   3) lo pides a mano (pestaña Actions → "Publicar tarjetas" → Run workflow)
-#   4) presionas "Tarjetas → Publicar ahora" en tu hoja de Google (opcional, ver la guía)
+#   4) presionas "Tarjetas → Publicar cambios ahora" en tu hoja de Google (usa el mismo workflow_dispatch del punto 3)
 # Publica en Cloudflare Pages (t.fides-link.com). GitHub Pages se apagó el 30 nov 2026: no había QR impresos con github.io.
 # Si la publicación falla, la reintenta sola.
 name: Publicar tarjetas
@@ -14,8 +14,6 @@ on:
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
-  repository_dispatch:
-    types: [actualizar-hoja]
 
 permissions:
   contents: read
