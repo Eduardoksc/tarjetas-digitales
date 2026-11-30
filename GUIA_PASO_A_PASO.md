@@ -362,6 +362,12 @@ git push -u origin main
 
 Quien tenga el enlace ve los números, así que solo dáselo al dueño. Si se filtra, cambia la clave en la hoja y publica: el enlace viejo deja de funcionar. Las llamadas, los correos, los formularios y el Wi-Fi no se cuentan.
 
+**Borrar las pruebas del panel (`contar_desde`).** Antes de entregar una tarjeta seguro la abres, tocas botones y sumas sellos para probarla, y todo eso sale en el panel del cliente. Para que no se vea, escribe en la columna `contar_desde` la fecha de entrega (por ejemplo `1/12/2026`, día/mes/año) y publica. El panel solo cuenta visitas, toques y sellos desde ese día, y abajo dice "Los resultados cuentan desde el 1 de diciembre de 2026". No se borra nada: si vacías la celda, vuelve a mostrarse todo. Dos cosas que la fecha no oculta:
+- **Cumpleaños de prueba:** bórralos en la lista de cumpleaños del panel con **Borrar sus datos**. No se ocultan con la fecha para no esconder por error a una persona real.
+- **Sellos en tu celular:** si sumaste sellos de prueba, tu propia tarjeta los sigue mostrando, pero ya no cuentan en el panel.
+
+Si la fecha no es válida, o es futura, el robot avisa con ⚠.
+
 **Mis premios: tarjeta de sellos (en construcción).** Es la tarjeta de "cliente frecuente" de papel, pero en el celular. Antes de activarla en un cliente real, revisa en Cloudflare el límite de pedidos (tarea S3) y que la política de privacidad hable de los sellos (B34). El código queda guardado en el navegador del celular del cliente. Para que no pierda sus sellos si borra el navegador o cambia de celular, la tarjeta tiene el botón **Guardar mi código en WhatsApp** y la caja puede guardar su celular (ver abajo). Columnas:
 
 | Columna | Qué poner | Ejemplo |
@@ -376,7 +382,7 @@ Quien tenga el enlace ve los números, así que solo dáselo al dueño. Si se fi
 
 Si falta `premio_meta` o `clave_caja`, o el número no está entre 3 y 12, el robot avisa con ⚠ y la tarjeta sale sin "Mis premios".
 
-**Página de caja para los empleados.** Envíale al negocio este enlace (cambia `001` por su id y la clave por su `clave_caja`) y que lo guarden en favoritos en el celular o computador de la caja: `https://t.fides-link.com/caja/001?k=peine-sol-azul-7302`. Ahí:
+**Página de caja para los empleados.** En la hoja, la columna `enlace_caja` ya lo arma con la fórmula `=SI(CC2="";"";"https://t.fides-link.com/caja/"&A2&"?k="&CC2)`, donde `CC2` es la celda de `clave_caja` (como `enlace_panel`; el robot la ignora). Envíale al negocio ese enlace (o ármalo cambiando `001` por su id y la clave por su `clave_caja`) y que lo guarden en favoritos en el celular o computador de la caja: `https://t.fides-link.com/caja/001?k=peine-sol-azul-7302`. Ahí:
 1. El cliente abre su tarjeta, toca **Mis premios** y muestra su código (por ejemplo `K7Q 42X`).
 2. El empleado lo escribe y toca **Sumar sello**. En compras, escribe también el valor de la compra y se suman los sellos que alcancen.
 3. Cuando la tarjeta se llena, aparece **Entregar obsequio**. Al tocarlo, el cliente empieza una tarjeta nueva.

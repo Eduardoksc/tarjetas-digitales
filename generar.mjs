@@ -1207,6 +1207,9 @@ async function prepararNegocio(fila, num) {
     clavePanel = '';
   }
 
+  // Contar desde (B37): el panel ignora lo anterior a esa fecha (pruebas antes de entregar la tarjeta)
+  const contarDesde = leerContarDesde(g('contar_desde'), etiqueta, clavePanel);
+
   // Cumpleaños (B31): botón que abre la hoja de inscripción. La lista solo se ve en el panel, así que necesita clave_panel.
   const cumple = leerCumple(g, etiqueta, clavePanel);
   if (cumple) {
@@ -1325,11 +1328,33 @@ async function prepararNegocio(fila, num) {
     nombreEnLogo,
     lienzo,
     clavePanel,
+    contarDesde,
     premios,
     cumple,
     whatsapp: tel || '',
     estilo: estilo || 'mostrador',
   };
+}
+
+// ---------- Contar desde (B37) ----------
+// Acepta 2026-12-01 o 1/12/2026 (día/mes/año, como escribe la fecha Google Sheets en Colombia). Devuelve AAAA-MM-DD o ''.
+function leerContarDesde(valor, etiqueta, clavePanel) {
+  const v = (valor ?? '').trim();
+  if (!v) return '';
+  let m = v.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+  let anio, mes, dia;
+  if (m) [, anio, mes, dia] = m.map(Number);
+  else if ((m = v.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/))) [, dia, mes, anio] = m.map(Number);
+  const d = m ? new Date(Date.UTC(anio, mes - 1, dia)) : null;
+  if (!d || d.getUTCFullYear() !== anio || d.getUTCMonth() !== mes - 1 || d.getUTCDate() !== dia) {
+    avisar(`${etiqueta}: contar_desde "${v}" no es una fecha válida. Escríbela como 1/12/2026. El panel cuenta todo.`);
+    return '';
+  }
+  if (!clavePanel) avisar(`${etiqueta}: contar_desde solo sirve con clave_panel. Se ignora.`);
+  const texto = d.toISOString().slice(0, 10);
+  const hoyCol = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
+  if (texto > hoyCol) avisar(`${etiqueta}: contar_desde (${texto}) es una fecha futura. Hasta ese día el panel sale en cero.`);
+  return clavePanel ? texto : '';
 }
 
 // ---------- Mis premios: tarjeta de sellos por visitas o compras (B25) ----------
@@ -2023,7 +2048,7 @@ for (const n of negocios) {
     const huellaClave = pbkdf2Sync(n.clavePanel, sal, ITERACIONES_PANEL, 32, 'sha256').toString('hex');
     await writeFile(
       `${SALIDA}/${n.id}/panel.json`,
-      JSON.stringify({ nombre: n.nombre, alias: n.alias, marca: n.color, tinta: n.tinta, gris: n.gris, tinte: n.tinte, sal, iteraciones: ITERACIONES_PANEL, huella: huellaClave, botones: nombres, premios: n.premios ? { meta: n.premios.meta, tipo: n.premios.tipo } : null, cumple: n.cumple ? { premio: n.cumple.premio, condiciones: n.cumple.condiciones } : null })
+      JSON.stringify({ nombre: n.nombre, alias: n.alias, marca: n.color, tinta: n.tinta, gris: n.gris, tinte: n.tinte, sal, iteraciones: ITERACIONES_PANEL, huella: huellaClave, botones: nombres, desde: n.contarDesde || null, premios: n.premios ? { meta: n.premios.meta, tipo: n.premios.tipo } : null, cumple: n.cumple ? { premio: n.cumple.premio, condiciones: n.cumple.condiciones } : null })
     );
     paneles++;
   }

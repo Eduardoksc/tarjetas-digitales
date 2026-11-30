@@ -11,6 +11,12 @@ const esc = (s) =>
 const miles = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const mayuscula = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+// "2026-12-01" → aviso de que el panel cuenta desde ese día (B37)
+const desdeTexto = (d) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d ?? '');
+  return m ? `<p>Los resultados cuentan desde el ${Number(m[3])} de ${MESES[Number(m[2]) - 1]} de ${m[1]}. Lo anterior eran pruebas.</p>` : '';
+};
+
 
 // Hora de Colombia (UTC-5, sin horario de verano)
 export function hoyColombia() {
@@ -55,7 +61,8 @@ export async function claveValida(datos, clave) {
 }
 
 // Lee la base y arma las cifras del mes elegido y del anterior
-export async function cifras(db, ids, elegido, hoy) {
+// desde (B37): AAAA-MM-DD; lo anterior a esa fecha no se cuenta (pruebas). Vacío: todo.
+export async function cifras(db, ids, elegido, hoy, desde = '') {
   const ant = mesAnterior(elegido);
   const esActual = elegido.anio === hoy.anio && elegido.mes === hoy.mes;
   const finMes = esActual ? hoy.dia : diasDelMes(elegido.anio, elegido.mes);
@@ -64,7 +71,7 @@ export async function cifras(db, ids, elegido, hoy) {
   const marcas = ids.map((_, i) => `?${i + 3}`).join(', ');
   const { results } = await db
     .prepare(`SELECT dia, hora, tipo, boton, origen, SUM(n) AS n FROM eventos WHERE dia >= ?1 AND dia <= ?2 AND id IN (${marcas}) GROUP BY dia, hora, tipo, boton, origen`)
-    .bind(fecha(ant.anio, ant.mes, 1), fecha(elegido.anio, elegido.mes, finMes), ...ids)
+    .bind([fecha(ant.anio, ant.mes, 1), desde || ''].sort()[1], fecha(elegido.anio, elegido.mes, finMes), ...ids)
     .all();
 
   const prefijo = claveMes(elegido) + '-';
@@ -143,20 +150,20 @@ function bloqueOrigen(c) {
 
 // ---------- Mis premios (B25d) ----------
 // Resumen del mes (tabla premios_eventos, sin códigos) y estado de hoy (tabla premios). Sin tablas: todo en 0.
-export async function cifrasPremios(db, id, meta, elegido, hoy) {
+export async function cifrasPremios(db, id, meta, elegido, hoy, desde = '') {
   const p = { sellos: 0, nuevas: 0, completas: 0, entregas: 0, enCurso: 0, porEntregar: 0, esActual: elegido.anio === hoy.anio && elegido.mes === hoy.mes };
   if (!db) return p;
   try {
     const { results } = await db
-      .prepare('SELECT tipo, SUM(n) AS n FROM premios_eventos WHERE id = ?1 AND dia LIKE ?2 GROUP BY tipo')
-      .bind(id, claveMes(elegido) + '-%')
+      .prepare('SELECT tipo, SUM(n) AS n FROM premios_eventos WHERE id = ?1 AND dia LIKE ?2 AND dia >= ?3 GROUP BY tipo')
+      .bind(id, claveMes(elegido) + '-%', desde || '')
       .all();
     const campo = { sello: 'sellos', tarjeta_nueva: 'nuevas', completa: 'completas', entrega: 'entregas' };
     for (const r of results ?? []) if (campo[r.tipo]) p[campo[r.tipo]] = Math.max(0, Number(r.n) || 0);
     if (p.esActual) {
       const fila = await db
-        .prepare('SELECT SUM(CASE WHEN sellos > 0 AND sellos < ?2 THEN 1 ELSE 0 END) AS curso, SUM(CASE WHEN sellos >= ?2 THEN 1 ELSE 0 END) AS llenas FROM premios WHERE id = ?1')
-        .bind(id, meta)
+        .prepare('SELECT SUM(CASE WHEN sellos > 0 AND sellos < ?2 THEN 1 ELSE 0 END) AS curso, SUM(CASE WHEN sellos >= ?2 THEN 1 ELSE 0 END) AS llenas FROM premios WHERE id = ?1 AND COALESCE(ultimo_sello, creado) >= ?3')
+        .bind(id, meta, desde || '')
         .first();
       p.enCurso = Number(fila?.curso) || 0;
       p.porEntregar = Number(fila?.llenas) || 0;
@@ -227,7 +234,7 @@ ${mini}
 ${bloquePremios(premios)}
 ${bloqueCumple(cumple, id, clave, elegido)}
 ${cuerpo}
-<footer class="pie"><p>Contamos cuántas veces abrieron tu página y tocaron cada botón con enlace. Las llamadas, los correos, los formularios y el Wi-Fi no se cuentan. ${
+<footer class="pie">${desdeTexto(datos.desde)}<p>Contamos cuántas veces abrieron tu página y tocaron cada botón con enlace. Las llamadas, los correos, los formularios y el Wi-Fi no se cuentan. ${
     datos.cumple
       ? 'Los datos de cumpleaños los dejó cada cliente con su autorización: úsalos solo para saludarlo y darle su regalo.'
       : datos.premios

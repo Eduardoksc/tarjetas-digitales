@@ -68,14 +68,14 @@ export async function onRequestGet(context) {
   const ids = [id, datos.alias].filter((x) => x && slugValido(x));
   let c;
   try {
-    c = await cifras(env.CONTADOR, ids, elegido, hoy);
+    c = await cifras(env.CONTADOR, ids, elegido, hoy, datos.desde ?? '');
   } catch (err) {
     // La tabla aún no existe (nadie ha visitado) u otro error de la base
     if (!/no such table/i.test(err.message)) return paginaAviso('No pudimos cargar tus datos', 'Intenta de nuevo en unos minutos.', 503);
     c = await cifras({ prepare: () => ({ bind: () => ({ all: async () => ({ results: [] }) }) }) }, ids, elegido, hoy);
   }
   // Mis premios: con el id real (los sellos no se guardan por alias)
-  const premios = Number.isInteger(datos.premios?.meta) ? await cifrasPremios(env.CONTADOR, id, datos.premios.meta, elegido, hoy) : null;
+  const premios = Number.isInteger(datos.premios?.meta) ? await cifrasPremios(env.CONTADOR, id, datos.premios.meta, elegido, hoy, datos.desde ?? '') : null;
   // Cumpleaños del mes que se está viendo (el año da igual: se cuenta el regalo entregado ese año)
   const cumple = datos.cumple ? await resumenCumple(env.CONTADOR, id, elegido.mes, elegido.anio) : null;
   return new Response(paginaPanel({ id, clave, datos, c, elegido, hoy, premios, cumple }), { headers: cabeceras() });
