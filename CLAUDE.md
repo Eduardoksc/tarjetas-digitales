@@ -68,9 +68,9 @@ Archivos:
 - `iconos.mjs`: trazos SVG de marcas (Simple Icons, CC0): whatsapp, instagram, facebook, tiktok, youtube, x, telegram, maps, waze.
 - `logos/`: archivos de logo referenciados por la columna `logo`.
 - `ejemplo-negocios.csv`: datos de ejemplo con todas las columnas.
-- `.github/workflows/publicar.yml`: corre en push a `main`, cada 10 min (cron), a mano y con `repository_dispatch` (`actualizar-hoja`).
+- `.github/workflows/publicar.yml`: corre en push a `main`, cada 10 min (cron), a mano (`workflow_dispatch`, que es lo que usa el botón de la hoja) y con `repository_dispatch` (`actualizar-hoja`, el botón viejo; se quita cuando el token viejo esté borrado).
 - `functions/` y `servidor/contador.js`: contador de visitas y toques en Cloudflare Pages Functions con una base D1 (ver "Contador de visitas y toques"). Solo corre en Cloudflare; el job `cloudflare` del workflow los publica junto con `dist/`.
-- `apps-script/boton-publicar.gs`: menú opcional "Tarjetas → Publicar cambios ahora" en la hoja. Dispara `repository_dispatch` con un token de GitHub.
+- `apps-script/boton-publicar.gs`: menú opcional "Tarjetas → Publicar cambios ahora" en la hoja. Dispara `workflow_dispatch` de `publicar.yml` con un token de GitHub de permiso mínimo: solo **Actions: Read and write** en este repositorio (S2). Nunca Contents.
 - `GUIA_PASO_A_PASO.md`: manual del operador. Si cambias columnas, valores o comportamiento visible, actualízalo también.
 
 Flujo de `generar.mjs`:
@@ -237,7 +237,6 @@ Promesa de fides-link.com: "cuántos te visitaron, qué tocaron y cuándo". Se m
 - Los SVG de `logos/` se publican sin limpiar.
 - La vista previa al compartir depende de quien la genere: `robots.txt` (`Disallow: /`) puede dejar sin datos a los rastreadores que lo respetan, como el de X. No se ha probado en un chat real, porque requiere publicar.
 - El workflow despliega en cada ejecución (cada 10 min) aunque no haya cambios.
-- El token del botón de Apps Script tiene permiso Contents: Read and write. Es más de lo necesario.
 - `urlSegura()` rechaza enlaces sin dominio real (una palabra suelta como "Sedes").
 - Los cron de GitHub Actions se retrasan horas cuando GitHub tiene carga; "cada 10 minutos" es lo pedido, no lo garantizado.
 - La lectura de vínculos con nombre (`.xlsx`) se probó con un archivo armado a mano, no con una exportación real de Google. Si Google cambia el formato, el robot avisa y sigue con el texto del CSV.

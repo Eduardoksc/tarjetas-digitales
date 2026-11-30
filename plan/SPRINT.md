@@ -12,7 +12,7 @@ Un sprint es una vuelta corta (una semana) que termina con algo que ya se puede 
 |---|---|---|---|
 | B01 | ~~Redirigir los QR viejos de `github.io`~~ | Claude | Descartado: no hay QR impresos con github.io |
 | S1 | Sacar `panel.json` de la copia de GitHub Pages: se apagó GitHub Pages | Claude + Eduardo | **Hecho** (30 nov 2026) |
-| S2 | Token del botón de la hoja con permiso mínimo | Claude + Eduardo | Pendiente |
+| S2 | Token del botón de la hoja con permiso mínimo | Claude + Eduardo | Hecho en código (30 nov 2026); falta crear el token nuevo y borrar el viejo |
 | S3 | Límite de pedidos y "fail open" en Cloudflare | Eduardo | Guía lista; falta hacerlo |
 | S4 | Revisar editores de la hoja y fuerza de las claves de panel | Eduardo | Pendiente |
 | B02 | Probar el formulario en un celular real | Eduardo | Pendiente |

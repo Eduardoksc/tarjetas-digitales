@@ -315,10 +315,18 @@ GitHub a veces retrasa las tareas programadas cuando tiene mucha carga, así que
 
 ### Botón "Publicar ahora" (opcional)
 
-1. En GitHub: foto de perfil → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**. Ponle nombre `Hoja de tarjetas`, elige **solo el repositorio** `tarjetas-digitales` y en permisos pon **Contents: Read and write**. Copia el token (solo se muestra una vez).
-2. En tu hoja: **Extensiones → Apps Script**, pega el contenido de `apps-script/boton-publicar.gs` y guarda.
-3. En Apps Script, ícono de engranaje → **Propiedades de la secuencia de comandos** → agrega `GITHUB_TOKEN` con el token.
-4. Recarga la hoja. Verás el menú **Tarjetas → Publicar ahora**.
+1. En GitHub: foto de perfil → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
+   - *Token name*: `Hoja de tarjetas (solo publicar)`.
+   - *Expiration*: 1 año. Anota la fecha: ese día el botón deja de funcionar y hay que crear otro.
+   - *Repository access*: **Only select repositories** → `tarjetas-digitales`.
+   - *Permissions → Repository permissions*: **Actions: Read and write**. Nada más (*Metadata: Read* se agrega solo). **No le des Contents**: con ese permiso, quien vea el token podría cambiar el código de todas las tarjetas.
+   - **Generate token** y cópialo (solo se muestra una vez).
+2. En tu hoja: **Extensiones → Apps Script**, borra lo que haya, pega el contenido de `apps-script/boton-publicar.gs` y guarda.
+3. En Apps Script, ícono de engranaje → **Propiedades de la secuencia de comandos** → agrega (o edita) `GITHUB_TOKEN` con el token.
+4. Recarga la hoja y prueba **Tarjetas → Publicar cambios ahora**. Debe decir "Listo" y, en GitHub, la pestaña **Actions** muestra una ejecución nueva de "Publicar tarjetas".
+5. Si tenías un token anterior (el de **Contents: Read and write**), **bórralo** en la misma página de GitHub (*Fine-grained tokens* → el viejo → *Delete*).
+
+Quien puede editar la hoja puede abrir el Apps Script y ver el token. Con este permiso, lo peor que puede hacer es correr el robot más veces.
 
 Este código **no** está en el camino del cliente final: solo lo usas tú al editar.
 
