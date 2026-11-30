@@ -404,7 +404,9 @@ Es un sello por código al día. Diez claves equivocadas seguidas bloquean ese c
 | `cumple_texto` | Opcional. Texto del botón | `Tu cumpleaños` (por defecto) |
 | `detalle_cumple`, `etiqueta_cumple` | Opcionales, como en los demás botones. Si el regalo cabe (30 letras), sale solo como subtítulo | `Nuevo` |
 
-El negocio **necesita `clave_panel`**: la lista solo se ve en el panel. Sin ella, el robot avisa con ⚠ y no pone el botón. El botón va al final de las acciones; para moverlo, escribe `cumple` en `orden_botones`.
+El negocio **necesita `clave_caja`** (la misma de Mis premios; si no tiene premios, invéntale una igual): la lista se maneja en la caja. Sin ella, el robot avisa con ⚠ y no pone el botón. `clave_panel` es opcional: con ella el dueño ve además las cifras y la lista completa en su panel. El botón va al final de las acciones; para moverlo, escribe `cumple` en `orden_botones`.
+
+**En la caja** (el mismo enlace de `enlace_caja`), el empleado ve **Cumpleaños de este mes** con cada persona (nombre y celular oculto, como `300 ••• 4567`) y el botón **Entregar regalo** (o **Deshacer entregado** si se equivocó). También puede **buscar por celular**: si la persona cumple en otro mes, la caja se lo dice. Los empleados no ven el número completo ni pueden saludar ni borrar datos: eso queda para el dueño.
 
 En el panel aparece el bloque **Cumpleaños** (cuántos cumplen en el mes y cuántos regalos se entregaron) con **Ver la lista**. En la lista, por cada persona:
 1. **Saludar por WhatsApp:** abre WhatsApp con el saludo y el regalo ya escritos.

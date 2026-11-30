@@ -1,8 +1,10 @@
-// /caja/<id>?k=<clave_caja>: página del empleado para sumar sellos de "Mis premios" y entregar el obsequio.
+// /caja/<id>?k=<clave_caja>: página del empleado para sumar sellos de "Mis premios", entregar el obsequio y, con
+// cumpleaños (B38), ver la lista del mes y marcar el regalo entregado.
 // Sin la clave correcta no muestra nada. Diez claves equivocadas en una hora bloquean ese celular por el resto de la hora.
 import { slugValido } from '../../servidor/contador.js';
 import { claveValida, paginaAviso } from '../../servidor/panel.js';
-import { codigoValido, reglasPremios } from '../../servidor/premios.js';
+import { codigoValido, datosCaja } from '../../servidor/premios.js';
+import { MESES, accionCumpleFila, anioColombia, buscarCumple, listaCumple, mesColombia } from '../../servidor/cumple.js';
 import {
   anotarFallo, bloqueado, borrarCelular, cabecerasCaja, celularDe, celularValido, codigoDeCelular, consultar, deshacer, entregar, guardarCelular, paginaCaja, pareceCelular, sumar,
 } from '../../servidor/caja.js';
@@ -18,8 +20,8 @@ async function entrar(context) {
   if (!slugValido(id) || !clave) return paginaAviso(...NO_VALIDO);
   const db = env.CONTADOR;
   if (await bloqueado(db, request, id)) return paginaAviso(...BLOQUEADO);
-  const reglas = await reglasPremios(env, request, id);
-  if (!reglas) return paginaAviso(...NO_VALIDO); // negocio sin premios: no se escribe nada en la base
+  const reglas = await datosCaja(env, request, id);
+  if (!reglas) return paginaAviso(...NO_VALIDO); // negocio sin premios ni cumpleaños: no se escribe nada en la base
   if (!(await claveValida(reglas, clave))) {
     await anotarFallo(db, request, id);
     return paginaAviso(...NO_VALIDO);
@@ -30,10 +32,41 @@ async function entrar(context) {
 
 const pagina = (datos, status = 200) => new Response(paginaCaja(datos), { status, headers: cabecerasCaja() });
 
+// Cumpleaños del mes en curso (B38). null si el negocio no tiene cumpleaños.
+async function datosCumpleMes(e, buscado = null) {
+  if (!e.reglas.cumple) return null;
+  const mes = mesColombia();
+  const lista = await listaCumple(e.db, e.id, mes);
+  return { mes, anio: anioColombia(), nomMes: MESES[mes - 1], lista, buscado: buscado && { ...buscado, nomMes: MESES[buscado.mes - 1] } };
+}
+
+const conCumple = async (e, extra = {}, status = 200, buscado = null) =>
+  pagina({ id: e.id, clave: e.clave, reglas: e.reglas, cumple: await datosCumpleMes(e, buscado), ...extra }, status);
+
 export async function onRequestGet(context) {
   const e = await entrar(context);
   if (e instanceof Response) return e;
-  return pagina({ id: e.id, clave: e.clave, reglas: e.reglas });
+  return conCumple(e);
+}
+
+// Acciones de cumpleaños: buscar por celular y marcar o desmarcar el regalo (por número de fila)
+async function accionCumpleCaja(e, accion, form) {
+  if (!e.reglas.cumple) return conCumple(e, { resultado: { tipo: 'aviso', texto: 'Este negocio no tiene cumpleaños.' } }, 400);
+  if (accion === 'cumple_buscar') {
+    const telefono = celularValido(form.get('tel'));
+    if (!telefono) return conCumple(e, { resultado: { tipo: 'aviso', texto: 'Ese celular no es válido. Escribe los 10 números, como 300 123 4567.' } }, 400);
+    const p = await buscarCumple(e.db, e.id, telefono);
+    if (!p) return conCumple(e, { resultado: { tipo: 'aviso', texto: 'Ese celular no está inscrito en cumpleaños.' } }, 404);
+    return conCumple(e, {}, 200, p);
+  }
+  let resultado;
+  try {
+    resultado = await accionCumpleFila(e.db, e.id, accion === 'cumple_canjear' ? 'canjear' : 'quitar', form.get('fila'), anioColombia());
+  } catch (err) {
+    console.log('caja cumple: ' + err.message);
+    resultado = { tipo: 'aviso', texto: 'No se pudo guardar. Intenta de nuevo en un momento.' };
+  }
+  return conCumple(e, { resultado });
 }
 
 export async function onRequestPost(context) {
@@ -49,9 +82,11 @@ export async function onRequestPost(context) {
   try {
     form = await request.formData();
   } catch {
-    return pagina({ id: e.id, clave: e.clave, reglas: e.reglas }, 400);
+    return conCumple(e, {}, 400);
   }
   const accion = String(form.get('accion') ?? 'sumar');
+  if (['cumple_buscar', 'cumple_canjear', 'cumple_quitar'].includes(accion)) return accionCumpleCaja(e, accion, form);
+  if (!Number.isInteger(e.reglas.meta)) return conCumple(e, { resultado: { tipo: 'aviso', texto: 'Acción no válida.' } }, 400);
   const escrito = form.get('codigo');
   let codigo = codigoValido(escrito);
   // B36: si el empleado escribió un celular, se busca la tarjeta que tiene guardado ese número
@@ -60,12 +95,12 @@ export async function onRequestPost(context) {
     codigo = telefono ? await codigoDeCelular(e.db, e.id, telefono).catch(() => null) : null;
     if (!codigo) {
       const resultado = { tipo: 'aviso', texto: 'Ese celular no tiene una tarjeta guardada. Pídele al cliente su código.' };
-      return pagina({ id: e.id, clave: e.clave, reglas: e.reglas, resultado }, 404);
+      return conCumple(e, { resultado }, 404);
     }
   }
   if (!codigo) {
     const resultado = { tipo: 'aviso', texto: 'Ese código no es válido. Son 6 letras y números, como K7Q 42X (sin 0, O, 1, I ni L), o escribe el celular del cliente.' };
-    return pagina({ id: e.id, clave: e.clave, reglas: e.reglas, resultado }, 400);
+    return conCumple(e, { resultado }, 400);
   }
 
   let resultado;
@@ -81,5 +116,5 @@ export async function onRequestPost(context) {
     resultado = { tipo: 'aviso', texto: 'No se pudo guardar. Intenta de nuevo en un momento.' };
   }
   const celular = await celularDe(e.db, e.id, codigo).catch(() => null);
-  return pagina({ id: e.id, clave: e.clave, reglas: e.reglas, resultado, codigo, celular, origen: new URL(request.url).origin });
+  return conCumple(e, { resultado, codigo, celular, origen: new URL(request.url).origin });
 }

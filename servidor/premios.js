@@ -37,6 +37,19 @@ export async function reglasPremios(env, request, id) {
   }
 }
 
+// Datos de la caja (B38): el mismo caja.json, que también existe si el negocio solo tiene cumpleaños.
+// null si no tiene ni Mis premios ni cumpleaños.
+export async function datosCaja(env, request, id) {
+  try {
+    const r = await env.ASSETS.fetch(new URL(`/${id}/caja.json`, request.url));
+    if (!r.ok) return null;
+    const datos = await r.json();
+    return Number.isInteger(datos.meta) || datos?.cumple?.premio ? datos : null;
+  } catch {
+    return null;
+  }
+}
+
 // Sellos de un código. Sin base, sin tabla o sin fila: 0 (todavía nadie le ha sumado).
 export async function avance(db, id, codigo) {
   if (!db) return { sellos: 0, entregados: 0, existe: true };

@@ -1,7 +1,8 @@
 // Cumpleaños (B31): el cliente se inscribe desde la tarjeta con nombre, celular y mes (nunca la fecha completa),
 // marcando la casilla de autorización. Se guarda en la base CONTADOR con la fecha y el texto que aceptó.
-// La lista solo la ve el dueño en su panel (/panel/<id>?k=…&ver=cumple), donde saluda por WhatsApp, marca el regalo
-// como canjeado y borra a pedido. El celular no se usa para nada más.
+// La lista la ve el dueño en su panel (/panel/<id>?k=…&ver=cumple), donde saluda por WhatsApp, marca el regalo
+// como canjeado y borra a pedido. En la caja (B38), el empleado ve la lista del mes con el celular oculto, busca por
+// celular y marca el regalo entregado; sus acciones usan el número de fila, nunca el celular. No se usa para nada más.
 import { ahoraColombia, celularValido, quien } from './caja.js';
 
 const MAX_ENVIOS = 10; // inscripciones por hora desde una misma conexión y para un mismo negocio
@@ -23,10 +24,10 @@ async function prepararTablas(db) {
 export const textoAutorizacion = (nombre) =>
   `Autorizo a ${nombre} a guardar mi nombre, celular y mes de cumpleaños para darme este beneficio y saludarme en mi mes, según la política de privacidad.`;
 
-// Datos del negocio (panel.json, escrito por el robot). null si no tiene el cumpleaños activo.
+// Datos del negocio (caja.json, escrito por el robot; B38: el cumpleaños necesita clave_caja). null si no está activo.
 export async function datosCumple(env, request, id) {
   try {
-    const r = await env.ASSETS.fetch(new URL(`/${id}/panel.json`, request.url));
+    const r = await env.ASSETS.fetch(new URL(`/${id}/caja.json`, request.url));
     if (!r.ok) return null;
     const datos = await r.json();
     return datos?.cumple?.premio ? datos : null;
@@ -99,7 +100,7 @@ export async function resumenCumple(db, id, mes, anio) {
 export async function listaCumple(db, id, mes) {
   if (!db) return [];
   try {
-    const { results } = await db.prepare('SELECT telefono, nombre, canjeado, autorizado FROM cumple WHERE id = ?1 AND mes = ?2 ORDER BY nombre COLLATE NOCASE').bind(id, mes).all();
+    const { results } = await db.prepare('SELECT rowid AS fila, telefono, nombre, canjeado, autorizado FROM cumple WHERE id = ?1 AND mes = ?2 ORDER BY nombre COLLATE NOCASE').bind(id, mes).all();
     return results ?? [];
   } catch (e) {
     if (!vacio(e)) console.log('cumple: ' + e.message);
@@ -120,6 +121,32 @@ export async function accionCumple(db, id, accion, valorTelefono, anio) {
   const r = await db.prepare('UPDATE cumple SET canjeado = ?3 WHERE id = ?1 AND telefono = ?2').bind(id, telefono, valor).run();
   if (!r.meta?.changes) return { tipo: 'aviso', texto: 'Esa persona ya no está en la lista.' };
   return { tipo: 'ok', texto: accion === 'canjear' ? 'Regalo marcado como entregado.' : 'Listo, el regalo vuelve a estar pendiente.' };
+}
+
+// Caja (B38): busca a una persona por su celular. null si no está inscrita.
+export async function buscarCumple(db, id, telefono) {
+  if (!db || !telefono) return null;
+  try {
+    return await db.prepare('SELECT rowid AS fila, telefono, nombre, mes, canjeado FROM cumple WHERE id = ?1 AND telefono = ?2').bind(id, telefono).first();
+  } catch (e) {
+    if (!vacio(e)) console.log('cumple: ' + e.message);
+    return null;
+  }
+}
+
+// Caja (B38): marcar o desmarcar el regalo por número de fila, para que el celular no viaje en la página.
+// Solo canjear y quitar: borrar queda para el dueño en el panel.
+export async function accionCumpleFila(db, id, accion, valorFila, anio) {
+  const fila = Number(valorFila);
+  if (!['canjear', 'quitar'].includes(accion) || !Number.isSafeInteger(fila) || fila < 1) return { tipo: 'aviso', texto: 'Acción no válida.' };
+  let p = null;
+  try {
+    p = await db.prepare('SELECT telefono FROM cumple WHERE rowid = ?1 AND id = ?2').bind(fila, id).first();
+  } catch (e) {
+    if (!vacio(e)) throw e;
+  }
+  if (!p) return { tipo: 'aviso', texto: 'Esa persona ya no está en la lista.' };
+  return accionCumple(db, id, accion, p.telefono, anio);
 }
 
 // ---------- Páginas para el cliente (claras, con el color del negocio) ----------

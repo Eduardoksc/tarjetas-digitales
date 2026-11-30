@@ -1210,8 +1210,16 @@ async function prepararNegocio(fila, num) {
   // Contar desde (B37): el panel ignora lo anterior a esa fecha (pruebas antes de entregar la tarjeta)
   const contarDesde = leerContarDesde(g('contar_desde'), etiqueta, clavePanel);
 
-  // Cumpleaños (B31): botón que abre la hoja de inscripción. La lista solo se ve en el panel, así que necesita clave_panel.
-  const cumple = leerCumple(g, etiqueta, clavePanel);
+  // Clave de la caja (B25 y B38): la usan los empleados para Mis premios y cumpleaños. Nunca se escribe en la consola.
+  let claveCaja = g('clave_caja');
+  if (claveCaja && (claveCaja.length < 12 || /\s/.test(claveCaja))) {
+    avisar(`${etiqueta}: la clave_caja debe tener al menos 12 letras o números, sin espacios. No se crea la caja (sin Mis premios ni cumpleaños).`);
+    claveCaja = '';
+  }
+  if (claveCaja && claveCaja === clavePanel) avisar(`${etiqueta}: clave_caja y clave_panel son iguales. Usa una distinta: la de caja la conocen los empleados.`);
+
+  // Cumpleaños (B31, B38): botón que abre la hoja de inscripción. La lista se maneja en la caja, así que necesita clave_caja.
+  const cumple = leerCumple(g, etiqueta, claveCaja);
   if (cumple) {
     disponibles.cumple = {
       icono: 'cumpleanos',
@@ -1232,7 +1240,8 @@ async function prepararNegocio(fila, num) {
     if (b.etiqueta.length > MAX_ETIQUETA) avisar(`${etiqueta}: la etiqueta "${b.etiqueta}" de ${colEtiqueta} tiene ${b.etiqueta.length} letras; caben unas ${MAX_ETIQUETA} (ej: Nuevo). Acórtala.`);
   }
 
-  const premios = leerPremios(g, etiqueta, clavePanel);
+  const premios = leerPremios(g, etiqueta, claveCaja);
+  if (claveCaja && !premios && !cumple) avisar(`${etiqueta}: hay clave_caja pero no hay Mis premios ni cumpleaños. No se crea la caja.`);
 
   let lienzo = normalizar(g('lienzo'));
   if (lienzo && !LIENZOS.includes(lienzo)) {
@@ -1328,6 +1337,7 @@ async function prepararNegocio(fila, num) {
     nombreEnLogo,
     lienzo,
     clavePanel,
+    claveCaja,
     contarDesde,
     premios,
     cumple,
@@ -1372,8 +1382,8 @@ function pesosEnteros(valor) {
 }
 const formatoPesos = (n) => '$' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
-function leerPremios(g, etiqueta, clavePanel) {
-  const columnas = ['premio', 'premio_tipo', 'premio_meta', 'premio_valor_sello', 'premio_vigencia', 'premio_icono', 'clave_caja'];
+function leerPremios(g, etiqueta, claveCaja) {
+  const columnas = ['premio', 'premio_tipo', 'premio_meta', 'premio_valor_sello', 'premio_vigencia', 'premio_icono'];
   if (!columnas.some((c) => g(c))) return null;
   // La tarjeta nunca dice cuál es el premio: el cliente "reclama su obsequio" y el negocio decide qué le da.
   // La columna premio es opcional y solo la verá el empleado en la página de caja (B25c).
@@ -1416,19 +1426,13 @@ function leerPremios(g, etiqueta, clavePanel) {
     else avisar(`${etiqueta}: el ícono "${g('premio_icono')}" de premio_icono no sirve para los sellos. Usa uno como tijeras, cafe, corazon, mascotas o salud. Se usa el visto bueno.`);
   }
 
-  // La clave de caja la usa el empleado para sumar sellos. Nunca se escribe en la consola.
-  const claveCaja = g('clave_caja');
+  // La clave ya se revisó en prepararNegocio (si era inválida, ya avisó)
   if (!claveCaja) {
-    avisar(`${etiqueta}: falta clave_caja (la clave con la que el empleado suma sellos, 12 letras o números o más). No se muestra "Mis premios".`);
+    if (!g('clave_caja')) avisar(`${etiqueta}: falta clave_caja (la clave con la que el empleado suma sellos, 12 letras o números o más). No se muestra "Mis premios".`);
     return null;
   }
-  if (claveCaja.length < 12 || /\s/.test(claveCaja)) {
-    avisar(`${etiqueta}: la clave_caja debe tener al menos 12 letras o números, sin espacios. No se muestra "Mis premios".`);
-    return null;
-  }
-  if (claveCaja === clavePanel) avisar(`${etiqueta}: clave_caja y clave_panel son iguales. Usa una distinta: la de caja la conocen los empleados.`);
 
-  return { premio, tipo, meta, valorSello, vigencia, icono, claveCaja };
+  return { premio, tipo, meta, valorSello, vigencia, icono };
 }
 
 const SELLO_HECHO = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
@@ -1496,15 +1500,15 @@ const LEGAL_HTML = `<p class="pie legal"><a href="${POLITICA_URL}" rel="noopener
 const textoAutorizacion = (nombre) =>
   `Autorizo a ${nombre} a guardar mi nombre, celular y mes de cumpleaños para darme este beneficio y saludarme en mi mes, según la política de privacidad.`;
 
-function leerCumple(g, etiqueta, clavePanel) {
+function leerCumple(g, etiqueta, claveCaja) {
   const premio = g('cumple');
   const condiciones = g('cumple_condiciones');
   if (!premio) {
     if (condiciones || g('cumple_texto')) avisar(`${etiqueta}: hay datos de cumpleaños pero falta la columna cumple (el regalo, ej: 50% en el mes de tu cumpleaños). No se muestra el botón.`);
     return null;
   }
-  if (!clavePanel) {
-    avisar(`${etiqueta}: el cumpleaños necesita clave_panel, porque la lista de inscritos solo se ve en el panel. No se muestra el botón.`);
+  if (!claveCaja) {
+    if (!g('clave_caja')) avisar(`${etiqueta}: el cumpleaños necesita clave_caja, porque la lista de inscritos se maneja en la caja. No se muestra el botón.`);
     return null;
   }
   if (premio.length > MAX_CUMPLE) avisar(`${etiqueta}: el regalo de cumpleaños tiene ${premio.length} letras; caben unas ${MAX_CUMPLE}. Acórtalo.`);
@@ -2053,13 +2057,17 @@ for (const n of negocios) {
     paneles++;
   }
   // Página de caja (/caja/<id>?k=<clave_caja>, B25c): reglas del programa y huella de la clave, nunca la clave
-  if (n.premios) {
-    const p = n.premios;
+  // Con cumpleaños (B38) también: la lista del mes se maneja en la caja. Sin Mis premios, meta y tipo van en null.
+  if (n.claveCaja && (n.premios || n.cumple)) {
+    const p = n.premios ?? {};
     const sal = `fides-caja:${n.id}`;
-    const huellaClave = pbkdf2Sync(p.claveCaja, sal, ITERACIONES_PANEL, 32, 'sha256').toString('hex');
+    const huellaClave = pbkdf2Sync(n.claveCaja, sal, ITERACIONES_PANEL, 32, 'sha256').toString('hex');
     await writeFile(
       `${SALIDA}/${n.id}/caja.json`,
-      JSON.stringify({ nombre: n.nombre, alias: n.alias, marca: n.color, premio: p.premio, tipo: p.tipo, meta: p.meta, valorSello: p.valorSello, vigencia: p.vigencia, sal, iteraciones: ITERACIONES_PANEL, huella: huellaClave })
+      JSON.stringify({
+        nombre: n.nombre, alias: n.alias, marca: n.color, premio: p.premio ?? '', tipo: p.tipo ?? null, meta: p.meta ?? null, valorSello: p.valorSello ?? null, vigencia: p.vigencia ?? '',
+        cumple: n.cumple ? { premio: n.cumple.premio, condiciones: n.cumple.condiciones } : null, sal, iteraciones: ITERACIONES_PANEL, huella: huellaClave,
+      })
     );
     cajas++;
   }
@@ -2075,6 +2083,6 @@ if (CONTADOR_URL && !contadorListo()) console.log(`⚠ CONTADOR_URL "${CONTADOR_
 await writeFile(`${SALIDA}/_routes.json`, JSON.stringify({ version: 1, include: ['/*'], exclude: ['/fonts/*', '/logos/*', '/*/enlaces.json', '/robots.txt', '/404.html'] }));
 if (contadorListo()) console.log(`  · Contador activo: los botones pasan por ${CONTADOR_URL}/ir/…`);
 if (paneles) console.log(`  · Panel de resultados para ${paneles} negocio(s): /panel/<id>?k=<clave_panel>`);
-if (cajas) console.log(`  · Mis premios en ${cajas} negocio(s). Caja de los empleados: /caja/<id>?k=<clave_caja>`);
+if (cajas) console.log(`  · Caja de los empleados (Mis premios o cumpleaños) en ${cajas} negocio(s): /caja/<id>?k=<clave_caja>`);
 
 console.log(`\nListo: ${negocios.length} páginas creadas, ${pausados} pausadas, ${advertencias.length} advertencias.`);

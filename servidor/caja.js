@@ -1,4 +1,4 @@
-// Página de caja de "Mis premios" (B25c): /caja/<id>?k=<clave_caja>.
+// Página de caja de "Mis premios" (B25c) y cumpleaños (B38): /caja/<id>?k=<clave_caja>.
 // El empleado escribe el código que le muestra el cliente y suma el sello, entrega el obsequio o deshace el sello de hoy.
 // Sin JavaScript, con formularios normales. Se guarda el código al azar y sus sellos y, solo con la autorización del
 // cliente, su celular para recuperar la tarjeta si pierde el código (B36). El celular nunca sale completo en pantalla.
@@ -285,13 +285,53 @@ function htmlTarjeta(codigo, t, reglas, accion, celular, enlaceTarjeta) {
   );
 }
 
-export function paginaCaja({ id, clave, reglas, resultado, codigo, celular, origen }) {
+// Cumpleaños en la caja (B38): lista del mes, búsqueda por celular y regalo entregado. El celular sale oculto y las
+// acciones usan el número de fila, así no queda completo ni en el código de la página. Saludar y borrar: solo el panel.
+function htmlCumple(c, reglas, accion) {
+  if (!reglas.cumple || !c) return '';
+  const boton = (p) => {
+    const entregado = p.canjeado === String(c.anio);
+    return (
+      `<form method="post" action="${accion}"><input type="hidden" name="fila" value="${Number(p.fila)}">` +
+      `<input type="hidden" name="accion" value="${entregado ? 'cumple_quitar' : 'cumple_canjear'}">` +
+      `<button class="b mini${entregado ? ' sec' : ' oro'}" type="submit">${entregado ? 'Deshacer entregado' : 'Entregar regalo'}</button></form>`
+    );
+  };
+  const quien = (p) => {
+    const entregado = p.canjeado === String(c.anio);
+    return `<p class="cu-q"><b>${esc(p.nombre)}</b> <span class="suave num">${celularOculto(p.telefono)}</span>${entregado ? ' <span class="cu-ok">Regalo entregado</span>' : ''}</p>`;
+  };
+  let buscado = '';
+  if (c.buscado) {
+    const p = c.buscado;
+    const esteMes = p.mes === c.mes;
+    buscado =
+      `<div class="cu-buscado">${quien(p)}` +
+      (esteMes ? boton(p) : `<p class="suave chico">Cumple en ${esc(p.nomMes)}. El regalo es en su mes.</p>`) +
+      `</div>`;
+  }
+  const filas = c.lista.map((p) => `<li>${quien(p)}${boton(p)}</li>`).join('');
+  return (
+    `<section class="card cu"><h2>Cumpleaños de ${esc(c.nomMes)} (${c.lista.length})</h2>` +
+    `<p class="cu-regalo">Regalo: <b>${esc(reglas.cumple.premio)}</b></p>` +
+    buscado +
+    `<form class="cu-buscar" method="post" action="${accion}"><label for="cu-tel">Buscar por celular</label>` +
+    `<input id="cu-tel" name="tel" type="tel" inputmode="numeric" autocomplete="off" required placeholder="300 123 4567">` +
+    `<button class="b sec" type="submit" name="accion" value="cumple_buscar">Buscar</button></form>` +
+    (filas ? `<ul class="cu-l">${filas}</ul>` : `<p class="suave chico">Nadie inscrito cumple años en ${esc(c.nomMes)}.</p>`) +
+    `<p class="suave chico">Solo para entregar el regalo. Para saludar o borrar los datos de alguien, el dueño usa su panel.</p></section>`
+  );
+}
+
+export function paginaCaja({ id, clave, reglas, resultado, codigo, celular, origen, cumple = null }) {
+  const hayPremios = Number.isInteger(reglas.meta);
+  const subtitulo = hayPremios && reglas.cumple ? 'Caja · Premios y cumpleaños' : hayPremios ? 'Caja · Mis premios' : 'Caja · Cumpleaños';
   const enlaceTarjeta = `${origen ?? ''}/${encodeURIComponent(id)}/#premios-${codigo ?? ''}`;
   const accion = `/caja/${encodeURIComponent(id)}?k=${encodeURIComponent(clave)}`;
   const compras = reglas.tipo === 'compras';
   const regla = compras ? `Un sello por cada ${miles(reglas.valorSello)} en compras` : 'Un sello por visita';
   const mensaje = resultado?.texto ? `<p class="msg ${resultado.tipo}" role="status">${esc(resultado.texto)}</p>` : '';
-  const tarjeta = codigo && resultado ? htmlTarjeta(codigo, resultado.tarjeta, reglas, accion, celular, enlaceTarjeta) : '';
+  const tarjeta = hayPremios && codigo && resultado ? htmlTarjeta(codigo, resultado.tarjeta, reglas, accion, celular, enlaceTarjeta) : '';
   return `<!doctype html>
 <html lang="es">
 <head>
@@ -350,6 +390,14 @@ input:focus{outline:2px solid var(--cian);outline-offset:1px;border-color:var(--
 .casilla{display:flex;gap:10px;align-items:flex-start;margin:0;font-size:14px;font-weight:500;line-height:1.35}
 .casilla input{flex:none;width:22px;height:22px;min-height:0;margin:0;accent-color:var(--cian)}
 .b.wa{background:#25d366;color:#0b3d1f;text-decoration:none}
+.b.mini{min-height:46px;margin-top:8px;font-size:15px}
+.cu-regalo{font-size:14px;color:var(--suave);margin-bottom:12px}.cu-regalo b{color:var(--oro)}
+.cu-buscado{margin-bottom:14px;padding:12px 14px;border-radius:14px;background:rgba(209,188,151,.08);box-shadow:inset 0 0 0 1px rgba(209,188,151,.35)}
+.cu-buscar .b{margin-top:0}
+.cu-l{list-style:none;margin:16px 0 0;padding:0}
+.cu-l li{padding:12px 0;border-top:1px solid #2a3c62}
+.cu-q{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.cu-ok{font-size:12.5px;font-weight:700;color:var(--oro)}
 .reglas{margin-top:22px;font-size:13px;color:var(--suave);text-align:center}
 .reglas p+p{margin-top:4px}
 @media (prefers-reduced-motion:reduce){.b{transition:none}.b:active{transform:none}}
@@ -357,17 +405,18 @@ input:focus{outline:2px solid var(--cian);outline-offset:1px;border-color:var(--
 </head>
 <body>
 <main>
-<header class="neg"><i aria-hidden="true">${esc(reglas.nombre.trim().charAt(0).toUpperCase())}</i><div><h1>${esc(reglas.nombre)}</h1><p class="suave">Caja · Mis premios</p></div></header>
+<header class="neg"><i aria-hidden="true">${esc(reglas.nombre.trim().charAt(0).toUpperCase())}</i><div><h1>${esc(reglas.nombre)}</h1><p class="suave">${subtitulo}</p></div></header>
 ${mensaje}
 ${tarjeta}
-<section class="card"><h2>${codigo ? 'Siguiente cliente' : 'Sumar un sello'}</h2>
+${hayPremios ? `<section class="card"><h2>${codigo ? 'Siguiente cliente' : 'Sumar un sello'}</h2>
 <form method="post" action="${accion}">
 <label for="codigo">Código o celular del cliente</label>
 <input class="codigo" id="codigo" name="codigo" required maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="El código de su celular, o su número"${codigo ? '' : ' autofocus'}>
 ${compras ? '<label for="valor">Valor de la compra</label><input id="valor" name="valor" inputmode="numeric" autocomplete="off" placeholder="75000">' : ''}
 <div class="fila"><button class="b" type="submit" name="accion" value="sumar">${compras ? 'Sumar sellos' : 'Sumar sello'}</button><button class="b sec" type="submit" name="accion" value="consultar" formnovalidate>Consultar</button></div>
-</form></section>
-<footer class="reglas"><p>${regla}. Uno por código al día. Al juntar ${reglas.meta}, se entrega el obsequio${reglas.premio ? `: ${esc(reglas.premio)}` : ''}.</p>${reglas.vigencia ? `<p>Vence: ${esc(reglas.vigencia)}</p>` : ''}<p>Guarda esta página en favoritos. No la compartas con clientes.</p></footer>
+</form></section>` : ''}
+${htmlCumple(cumple, reglas, accion)}
+<footer class="reglas">${hayPremios ? `<p>${regla}. Uno por código al día. Al juntar ${reglas.meta}, se entrega el obsequio${reglas.premio ? `: ${esc(reglas.premio)}` : ''}.</p>` : ''}${reglas.vigencia ? `<p>Vence: ${esc(reglas.vigencia)}</p>` : ''}<p>Guarda esta página en favoritos. No la compartas con clientes.</p></footer>
 </main>
 </body>
 </html>`;
