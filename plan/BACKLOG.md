@@ -10,7 +10,6 @@ Las tareas **S** salen de la auditoría de seguridad de Cloudflare y las **W**, 
 
 | # | Tarea | Quién | Estado |
 |---|---|---|---|
-| S3 | Revisar en Cloudflare: el plan, que Functions siga sirviendo las tarjetas si se acaba el cupo diario ("fail open") y una regla de límite de pedidos para las tarjetas, `/ir/`, `/premios/` y `/caja/`. | Eduardo (Claude te guía) | Guía lista en GUIA_PASO_A_PASO.md (PASO 4); falta hacerlo en Cloudflare |
 | S4 | Revisar quién puede editar la hoja y que las claves de panel sean largas y al azar (cambiar las que no). | Eduardo | Pendiente |
 | B02 | Probar en un celular real el formulario a WhatsApp, con y sin JavaScript (que los espacios no lleguen como `+`). | Eduardo | Pendiente |
 | B03 | Probar en un chat real de WhatsApp la vista previa al compartir una tarjeta (foto, nombre, descripción). | Eduardo | Pendiente |
@@ -39,8 +38,6 @@ Solo se venden **dos programas**: premios por visitas o compras, y descuento en 
 | B30 | **Panel para PC y tablet:** hoy tiene 440 px de ancho fijo; de 768 px en adelante, las tarjetas en dos o tres columnas. Sigue pensado primero para el celular. Va con B29. | Claude | Pendiente |
 | B37 | **Reiniciar los resultados del panel sin tocar la base.** Columna `contar_desde` (fecha) en la hoja: el panel solo muestra visitas, toques y premios desde ese día, para que las pruebas que se hacen antes de entregar una tarjeta no salgan en sus resultados. No borra nada y se deshace vaciando la celda. Los cumpleaños no se ocultan (para no esconder a una persona real si la fecha se pone mal): los de prueba se borran en la lista con "Borrar sus datos". Los sellos de prueba siguen en el celular donde se hicieron. | Claude | Hecho en código (30 nov 2026, fuera del sprint, a pedido de Eduardo) |
 | B38 | **La caja maneja la fidelización; el panel, los resultados.** Decidido el 30 nov 2026: la lista de cumpleaños del mes también va en la caja (`/caja/<id>`), donde el empleado busca por celular y marca el regalo entregado. En la caja el celular sale oculto, también en el código de la página (las acciones usan el número de fila), y no hay botón de saludo ni de borrado: esos quedan para el dueño en el panel, que conserva la lista completa. El cumpleaños necesita `clave_caja` (ya no `clave_panel`) y la caja se abre aunque el negocio no tenga Mis premios. | Claude | Hecho en código (30 nov 2026, fuera del sprint, a pedido de Eduardo) |
-
-**Antes de lanzar:** S3 (límite de pedidos y "fail open" en Cloudflare), porque cada inscripción y cada visita sumada escriben en la base de datos.
 
 ## Prioridad 2: seguridad y calidad web (después del MVP)
 
@@ -97,6 +94,7 @@ Lo que se termine en cada sprint baja aquí, con la fecha.
 
 | # | Tarea | Fecha |
 |---|---|---|
+| S3 | Cloudflare: *Fail open* en las Functions y regla "Tarjetas: frenar abusos" (30 pedidos cada 10 s por IP en tarjetas, `/ir/`, `/premios/`, `/caja/`, `/panel/` y `/cumple/`); probada con ráfagas: responde 429 en las seis rutas | 30 nov 2026 |
 | S2 | El botón "Publicar cambios ahora" usa `workflow_dispatch` con un token de solo **Actions: Read and write**; probado desde la hoja. El robot ya no acepta `repository_dispatch` | 30 nov 2026 |
 | S1 | GitHub Pages apagado: el robot publica solo en Cloudflare, el cumpleaños ya no acepta envíos desde `github.io` y el sitio de github.io está despublicado (`panel.json` responde 404) | 30 nov 2026 |
 | — | MVP de la tarjeta, contador y panel (ver el PRD, sección 4) | 11 nov 2026 |
