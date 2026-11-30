@@ -50,13 +50,21 @@ export async function onRequestGet(context) {
 }
 
 // Acciones de cumpleaños: buscar por celular y marcar o desmarcar el regalo (por número de fila)
-async function accionCumpleCaja(e, accion, form) {
+async function accionCumpleCaja(context, e, accion, form) {
   if (!e.reglas.cumple) return conCumple(e, { resultado: { tipo: 'aviso', texto: 'Este negocio no tiene cumpleaños.' } }, 400);
   if (accion === 'cumple_buscar') {
+    // En pantalla el celular sale como 300 ••• 4567: sin límite, probar los 1.000 números que faltan lo revelaría.
+    // Diez búsquedas sin resultado en una hora bloquean la búsqueda en esa conexión (contador aparte del de la clave).
+    const limite = 'cumple-buscar:' + e.id;
+    const espera = { resultado: { tipo: 'aviso', texto: 'Demasiadas búsquedas sin resultado. Espera una hora o busca a la persona en la lista.' } };
+    if (await bloqueado(e.db, context.request, limite)) return conCumple(e, espera, 429);
     const telefono = celularValido(form.get('tel'));
     if (!telefono) return conCumple(e, { resultado: { tipo: 'aviso', texto: 'Ese celular no es válido. Escribe los 10 números, como 300 123 4567.' } }, 400);
     const p = await buscarCumple(e.db, e.id, telefono);
-    if (!p) return conCumple(e, { resultado: { tipo: 'aviso', texto: 'Ese celular no está inscrito en cumpleaños.' } }, 404);
+    if (!p) {
+      await anotarFallo(e.db, context.request, limite);
+      return conCumple(e, { resultado: { tipo: 'aviso', texto: 'Ese celular no está inscrito en cumpleaños.' } }, 404);
+    }
     return conCumple(e, {}, 200, p);
   }
   let resultado;
@@ -85,7 +93,7 @@ export async function onRequestPost(context) {
     return conCumple(e, {}, 400);
   }
   const accion = String(form.get('accion') ?? 'sumar');
-  if (['cumple_buscar', 'cumple_canjear', 'cumple_quitar'].includes(accion)) return accionCumpleCaja(e, accion, form);
+  if (['cumple_buscar', 'cumple_canjear', 'cumple_quitar'].includes(accion)) return accionCumpleCaja(context, e, accion, form);
   if (!Number.isInteger(e.reglas.meta)) return conCumple(e, { resultado: { tipo: 'aviso', texto: 'Acción no válida.' } }, 400);
   const escrito = form.get('codigo');
   let codigo = codigoValido(escrito);
