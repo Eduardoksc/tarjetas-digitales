@@ -10,8 +10,8 @@ Un sprint es una vuelta corta (una semana) que termina con algo que ya se puede 
 
 | # | Tarea | Quién | Estado |
 |---|---|---|---|
-| B01 | Redirigir los QR viejos de `github.io` | Claude | Pendiente |
-| S1 | Sacar `panel.json` de la copia de GitHub Pages (con B01) | Claude | Pendiente |
+| B01 | ~~Redirigir los QR viejos de `github.io`~~ | Claude | Descartado: no hay QR impresos con github.io |
+| S1 | Sacar `panel.json` de la copia de GitHub Pages: se apagó GitHub Pages | Claude + Eduardo | Hecho en código (30 nov 2026); falta despublicar en GitHub |
 | S2 | Token del botón de la hoja con permiso mínimo | Claude + Eduardo | Pendiente |
 | S3 | Límite de pedidos y "fail open" en Cloudflare | Eduardo | Guía lista; falta hacerlo |
 | S4 | Revisar editores de la hoja y fuerza de las claves de panel | Eduardo | Pendiente |
@@ -20,8 +20,8 @@ Un sprint es una vuelta corta (una semana) que termina con algo que ya se puede 
 | B04 | Probar un hablador con QR y NFC | Eduardo | Pendiente |
 
 **Cómo se prueba al final:**
-- Escanear un QR viejo y uno nuevo.
-- Comprobar que `<github.io>/001/panel.json` ya no existe.
+- Escanear un QR nuevo.
+- Comprobar que `eduardoksc.github.io/tarjetas-digitales/001/panel.json` ya no existe.
 - Publicar con el botón nuevo de la hoja.
 - Enviar una solicitud desde el formulario.
 - Ver las visitas en el panel de `001`.

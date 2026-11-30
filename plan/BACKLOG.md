@@ -10,8 +10,7 @@ Las tareas **S** salen de la auditoría de seguridad de Cloudflare y las **W**, 
 
 | # | Tarea | Quién | Estado |
 |---|---|---|---|
-| B01 | Los QR viejos de `eduardoksc.github.io/tarjetas-digitales/<id>/` llevan a `t.fides-link.com/<id>/`. Idea: en la copia de GitHub Pages, cada tarjeta redirige sola. | Claude | Pendiente |
-| S1 | La copia de GitHub Pages deja de publicar los `panel.json` (va junto con B01). | Claude | Pendiente |
+| S1 | La copia de GitHub Pages deja de publicar los `panel.json`. Se resolvió apagando GitHub Pages: el robot publica solo en Cloudflare y el cumpleaños ya no acepta envíos desde `github.io`. | Claude + Eduardo | Hecho en código (30 nov 2026); falta que Eduardo despublique en **Settings → Pages** |
 | S2 | El botón "Publicar cambios ahora" usa un token que solo dispara la publicación (`workflow_dispatch`, permiso Actions), no uno que puede escribir en el repositorio. Claude cambia el script y la guía; tú creas el token nuevo y borras el viejo. | Claude + Eduardo | Pendiente |
 | S3 | Revisar en Cloudflare: el plan, que Functions siga sirviendo las tarjetas si se acaba el cupo diario ("fail open") y una regla de límite de pedidos para las tarjetas, `/ir/`, `/premios/` y `/caja/`. | Eduardo (Claude te guía) | Guía lista en GUIA_PASO_A_PASO.md (PASO 4); falta hacerlo en Cloudflare |
 | S4 | Revisar quién puede editar la hoja y que las claves de panel sean largas y al azar (cambiar las que no). | Eduardo | Pendiente |
@@ -90,6 +89,7 @@ Están fuera del alcance en el [PRD](PRD.md). Se mueven arriba solo con una raz�
 
 | Idea | Por qué |
 |---|---|
+| B01: redirigir los QR viejos de `github.io` | No había QR ni NFC impresos con esa dirección (30 nov 2026). Se apagó GitHub Pages en su lugar (S1). |
 | Animaciones escalonadas con `sibling-index()` (sugerencia de Google) | No es "Widely available"; rompería la regla de celulares viejos. |
 | Cambiar la hoja del formulario a `<dialog>` nativo | Necesita JavaScript para abrir y la tarjeta debe funcionar sin él. La hoja actual ya cumple foco, Escape y `aria-modal`. |
 

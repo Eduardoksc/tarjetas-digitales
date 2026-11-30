@@ -260,7 +260,7 @@ Cuando alguien pega el enlace de una tarjeta en un chat, la vista previa usa dat
 - **Descripción:** `slogan`. Sin slogan, dice "Contacto y enlaces de" más el nombre.
 - **Imagen:** la `portada`. Sin portada, el `logo`, si es JPG o PNG (los logos SVG no se muestran en esas apps).
 
-No hay que hacer nada: el robot arma la dirección de la imagen solo. Al pasar a un dominio propio, crea la variable `SITIO_URL` (paso 4) para que apunte allá.
+No hay que hacer nada: el robot arma la dirección de la imagen con la variable `SITIO_URL` (paso 4), que debe ser `https://t.fides-link.com`. Si falta, el robot avisa con ⚠.
 
 Las apps guardan la vista previa de cada enlace durante un tiempo, así que un cambio puede tardar en verse. Como las tarjetas están bloqueadas para los buscadores (`robots.txt`), las redes que respetan ese bloqueo, como X, pueden mostrar el enlace sin imagen ni texto.
 
@@ -415,7 +415,7 @@ En el panel aparece el bloque **Cumpleaños** (cuántos cumplen en el mes y cuá
 
 Un celular se inscribe una sola vez. Si alguien quiere cambiar su nombre o su mes, bórralo en la lista (**Borrar sus datos**) y pídele que se inscriba de nuevo: así nadie puede cambiar los datos de otra persona escribiendo su número. El número no se puede usar para otras promociones: la autorización es solo para el saludo y el regalo.
 
-No se guarda ningún dato de la persona: solo se suma 1 por hora, tarjeta y botón. Si no haces estos pasos, las tarjetas funcionan igual y no se cuenta nada. Las visitas que entran por la dirección vieja de GitHub (`github.io`) no se cuentan.
+No se guarda ningún dato de la persona: solo se suma 1 por hora, tarjeta y botón. Si no haces estos pasos, las tarjetas funcionan igual y no se cuenta nada.
 
 **Proteger el cupo gratis de Cloudflare (hazlo antes de activar "Mis premios").** El plan gratis da 100.000 pedidos al día a las Functions (contador, panel, caja y sellos), compartidos por todas las tarjetas. Una persona con un programa podría gastarlos en minutos. Las páginas y las fotos no cuentan: esas siempre se sirven.
 
@@ -445,13 +445,11 @@ No se guarda ningún dato de la persona: solo se suma 1 por hora, tarjeta y bot�
 
 ## PASO 5: Activa la publicación
 
-**Settings → Pages → Source: GitHub Actions.** Luego **Actions → Publicar tarjetas → Run workflow**. Para ver los avisos de cada negocio, abre la ejecución y entra al paso **Crear las páginas desde la hoja**: ahí salen los ✔ de lo que se creó, los ⚠ de lo que hay que corregir y la fuente de datos que se usó.
+Las tarjetas se publican solo en Cloudflare Pages (proyecto `fides-tarjetas`), con los secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`; sin ellos el robot falla con un aviso claro. GitHub Pages ya no se usa: en **Settings → Pages** debe decir que el sitio no está publicado. Para publicar a mano: **Actions → Publicar tarjetas → Run workflow**. Para ver los avisos de cada negocio, abre la ejecución y entra al paso **Crear las páginas desde la hoja**: ahí salen los ✔ de lo que se creó, los ⚠ de lo que hay que corregir y la fuente de datos que se usó.
 
 ## PASO 6: Dominio propio (antes de imprimir nada)
 
-Una tarjeta impresa no se corrige, **el enlace sí**. Compra un dominio corto, conéctalo en **Settings → Pages → Custom domain** y activa **Enforce HTTPS**.
-
-> Antes de tener muchos clientes pagando, revisa los términos de GitHub Pages sobre uso comercial: pueden no permitir usarlo como alojamiento de un negocio. Como el enlace de las tarjetas será tu dominio, mudarte a otro alojamiento (por ejemplo Cloudflare Pages) no afecta lo que ya imprimiste.
+Una tarjeta impresa no se corrige, **el enlace sí**. Por eso todo QR y NFC lleva el dominio propio: `https://t.fides-link.com/<id>/` (conectado en Cloudflare, **Workers & Pages → fides-tarjetas → Custom domains**). Nunca imprimas una dirección de `github.io` ni de `pages.dev`: si mañana cambia el alojamiento, solo se mueve el dominio y lo impreso sigue sirviendo.
 
 ---
 

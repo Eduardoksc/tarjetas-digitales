@@ -11,7 +11,7 @@ Hay dos temas. Cada bloque describe primero **Mostrador**, el tema por defecto. 
 
 ## Referencia
 
-- **Estado actual:** [BA CU](https://eduardoksc.github.io/tarjetas-digitales/003/), [De Quei Matti](https://eduardoksc.github.io/tarjetas-digitales/004/) y [La Spaghettata](https://eduardoksc.github.io/tarjetas-digitales/005/). Estos enlaces muestran la versión publicada, todavía sin las mejoras de este brief.
+- **Estado actual:** [BA CU](https://t.fides-link.com/003/), [De Quei Matti](https://t.fides-link.com/004/) y [La Spaghettata](https://t.fides-link.com/005/). Estos enlaces muestran la versión publicada, todavía sin las mejoras de este brief.
 - **Referencias externas:** Starbucks (foto y logo montado) y la hoja de botones con brillo (forma de píldora y filo de luz en el botón de reseña; el contorno dorado para Premium). De ellas se iguala la sensación y el estilo, no el contenido.
 
 ## Intención

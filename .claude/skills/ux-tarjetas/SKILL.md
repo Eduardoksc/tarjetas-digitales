@@ -57,7 +57,7 @@ No digas que una mejora está lista sin hacer estos pasos y reportar el resultad
 2. **Peso:** suma lo que pesan `dist/<id>/index.html` y `dist/fonts/*`. Debe dar menos de 100 KB.
 3. **Revisión visual a 360 px y a 390 px de ancho** (alto de unos 800 y 844 px), con captura de pantalla en ambos anchos.
    - **Para cambios locales sin publicar:** construye primero y después usa `preview_start` con el nombre `tarjetas-dist` (definido en `.claude/launch.json`). Sirve `dist/` en `http://localhost:4173/<id>/` con Python. Como sirve la carpeta en vivo, basta con reconstruir y recargar la página. El navegador integrado no abre `file://` ni servidores que Claude arranque por su cuenta con Bash.
-   - **Para lo que ya está publicado:** `https://eduardoksc.github.io/tarjetas-digitales/<id>/`.
+   - **Para lo que ya está publicado:** `https://t.fides-link.com/<id>/`.
    - Ajusta el ancho con `resize_window` (ancho y alto personalizados) y vuelve a `desktop` al terminar.
 4. **Qué revisar en cada captura:**
    - La reseña cabe completa sin scroll.

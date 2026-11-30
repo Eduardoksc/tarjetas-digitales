@@ -37,7 +37,7 @@ El MVP es **lo que hoy se vende en fides-link.com sin la etiqueta "Pronto"**. Es
 | Dirección propia `t.fides-link.com/<negocio>/` | Hecho |
 | Contador de visitas y toques, con QR o NFC | Hecho |
 | Panel de resultados para el dueño | Hecho, en línea |
-| Los QR viejos de `github.io` llevan a `t.fides-link.com` | **Falta** |
+| Una sola dirección: GitHub Pages apagado (no había QR impresos con `github.io`) | Hecho |
 | Probado en un celular real (formulario y vista previa al compartir) | **Falta** |
 | Los cuatro arreglos de seguridad de la auditoría del 22 nov 2026 (sección 7) | **Falta** |
 
@@ -84,7 +84,7 @@ Sale de dos revisiones del 22 de noviembre de 2026: la auditoría de seguridad d
 
 **Lo que se exige de ahora en adelante:**
 1. **Cada credencial tiene solo el permiso que necesita.** El botón de la hoja solo puede disparar la publicación, no escribir en el repositorio.
-2. **Ningún dato del panel se publica donde no hay control de acceso.** Nada de `panel.json` en la copia de GitHub Pages.
+2. **Ningún dato del panel se publica donde no hay control de acceso.** Por eso no hay copia en GitHub Pages: solo Cloudflare, que bloquea `panel.json` y `caja.json`.
 3. **Un visitante no puede gastar el cupo gratuito de todos.** Hay un límite de pedidos en Cloudflare, y si el cupo se acaba, las tarjetas siguen abriendo.
 4. **Las páginas llevan cabeceras de seguridad:** CSP, sin encuadre en otros sitios y `nosniff`, también para los logos SVG.
 5. **Compatibilidad:** se mantiene "solo CSS ampliamente soportado" (Baseline Widely available). Las ideas de Google que solo son "Newly available", como `sibling-index()`, se descartan si no traen respaldo.

@@ -6,15 +6,10 @@ import { datosCumple, inscribir, paginaCliente, paginaListo } from '../../servid
 
 const NO_DISPONIBLE = { titulo: 'No disponible', texto: 'Este negocio no tiene inscripción de cumpleaños.', estado: 404 };
 
-// El formulario sale de la tarjeta: en Cloudflare es la misma dirección; la copia de GitHub Pages es otro sitio
+// El formulario sale de la tarjeta, que está en la misma dirección (la copia de GitHub Pages ya no existe)
 function origenPermitido(request) {
   const origen = request.headers.get('origin');
-  if (!origen || origen === 'null' || origen === new URL(request.url).origin) return true;
-  try {
-    return new URL(origen).hostname.endsWith('.github.io');
-  } catch {
-    return false;
-  }
+  return !origen || origen === 'null' || origen === new URL(request.url).origin;
 }
 
 export async function onRequestPost(context) {

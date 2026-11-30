@@ -32,9 +32,8 @@ const PIE_URL = process.env.PIE_URL ?? ''; // ej: "https://tudominio.co"
 // Con ella, cada botón web pasa por <CONTADOR_URL>/ir/<id>/<botón>, que suma el toque y lleva al enlace real.
 const CONTADOR_URL = (process.env.CONTADOR_URL ?? '').trim().replace(/\/+$/, '');
 // Dirección pública del sitio, para la imagen de la vista previa al compartir (WhatsApp, Facebook…).
-// Sin la variable SITIO_URL, en GitHub se deduce del repositorio. Al pasar a un dominio propio, basta con crear SITIO_URL.
-const [DUENO_REPO, NOMBRE_REPO] = (process.env.GITHUB_REPOSITORY ?? '').split('/');
-const SITIO_URL = process.env.SITIO_URL || (NOMBRE_REPO ? `https://${DUENO_REPO.toLowerCase()}.github.io/${NOMBRE_REPO}` : '');
+// Sale de la variable SITIO_URL (https://t.fides-link.com). Sin ella no hay respaldo: GitHub Pages ya no se usa.
+const SITIO_URL = (process.env.SITIO_URL ?? '').trim();
 const CAJA_LOGO = { w: 200, h: 80 }; // tamaño máximo en pantalla (px) donde se ajusta cada logo
 const LOGO_MAX_PX = 800; // tamaño máximo del archivo de logo que se publica
 const LOGO_MIN_PX = 300; // por debajo de esto se avisa que se verá borroso
@@ -1973,7 +1972,8 @@ for (const obligatoria of ['id', 'estado', 'nombre']) {
 
 const plantillas = {};
 for (const [estilo, archivo] of Object.entries(PLANTILLAS)) plantillas[estilo] = await readFile(archivo, 'utf8');
-if (!SITIO_URL) console.log('  · Sin SITIO_URL: la vista previa al compartir no lleva imagen en esta construcción (en GitHub se deduce sola).');
+if (!SITIO_URL && process.env.GITHUB_ACTIONS) avisar('Falta la variable SITIO_URL en GitHub (Settings → Variables). La vista previa al compartir no llevará imagen.');
+else if (!SITIO_URL) console.log('  · Sin SITIO_URL: la vista previa al compartir no lleva imagen en esta construcción.');
 else if (!urlSegura(SITIO_URL)) avisar(`La variable SITIO_URL ("${SITIO_URL}") no es una dirección válida. La vista previa al compartir no llevará imagen.`);
 await rm(SALIDA, { recursive: true, force: true });
 await mkdir(SALIDA, { recursive: true });

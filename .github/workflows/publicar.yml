@@ -4,8 +4,8 @@
 #   2) pasan 10 minutos (lee la hoja y publica solo si algo cambió)
 #   3) lo pides a mano (pestaña Actions → "Publicar tarjetas" → Run workflow)
 #   4) presionas "Tarjetas → Publicar ahora" en tu hoja de Google (opcional, ver la guía)
-# Publica en dos lugares: GitHub Pages (la dirección actual) y Cloudflare Pages (el dominio propio).
-# Si una publicación falla, la reintenta sola.
+# Publica en Cloudflare Pages (t.fides-link.com). GitHub Pages se apagó el 30 nov 2026: no había QR impresos con github.io.
+# Si la publicación falla, la reintenta sola.
 name: Publicar tarjetas
 
 on:
@@ -19,11 +19,9 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: publicar
   cancel-in-progress: false
 
 jobs:
@@ -78,19 +76,6 @@ jobs:
             echo "cambio=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/configure-pages@v6
-        if: steps.revisar.outputs.cambio == 'true'
-      # GitHub Pages no puede bloquear archivos: la copia de github.io va sin las huellas de la clave de caja
-      - name: Copia para GitHub Pages sin claves de caja
-        if: steps.revisar.outputs.cambio == 'true'
-        run: |
-          rm -rf dist-github
-          cp -r dist dist-github
-          find dist-github -name caja.json -delete
-      - uses: actions/upload-pages-artifact@v5
-        if: steps.revisar.outputs.cambio == 'true'
-        with:
-          path: dist-github
       - name: Guardar las páginas para Cloudflare
         if: steps.revisar.outputs.cambio == 'true'
         uses: actions/upload-artifact@v6
@@ -98,25 +83,6 @@ jobs:
           name: paginas
           path: dist
           retention-days: 1
-
-  publicar:
-    needs: construir
-    if: needs.construir.outputs.cambio == 'true'
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.despliegue.outputs.page_url || steps.reintento.outputs.page_url }}
-    steps:
-      # GitHub a veces responde "Deployment failed, try again later": se espera un momento y se reintenta
-      - id: despliegue
-        uses: actions/deploy-pages@v5
-        continue-on-error: true
-      - name: Esperar antes de reintentar
-        if: steps.despliegue.outcome == 'failure'
-        run: sleep 90
-      - id: reintento
-        if: steps.despliegue.outcome == 'failure'
-        uses: actions/deploy-pages@v5
 
   cloudflare:
     needs: construir
@@ -148,8 +114,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID=$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '[:space:]')
           export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::notice::Cloudflare aún no está configurado (faltan los secretos). Se omite."
-            exit 0
+            echo "::error::Faltan los secretos CLOUDFLARE_API_TOKEN o CLOUDFLARE_ACCOUNT_ID. Sin ellos no se publica nada."
+            exit 1
           fi
           for intento in 1 2 3; do
             if npx --yes wrangler@4.151.3 pages deploy dist --project-name=fides-tarjetas --branch=main --commit-dirty=true 2>&1 | tee salida.txt; then
@@ -162,9 +128,9 @@ jobs:
           grep -iE "error|✘|code:|not found|authentication|permission" salida.txt | sed "s/$CLOUDFLARE_ACCOUNT_ID/<cuenta>/g" | tail -6 | while IFS= read -r linea; do echo "::error::$linea"; done
           exit 1
 
-  # Solo si las dos publicaciones salieron bien se anota la huella, para no repetir la próxima vez
+  # Solo si la publicación salió bien se anota la huella, para no repetir la próxima vez
   recordar:
-    needs: [construir, publicar, cloudflare]
+    needs: [construir, cloudflare]
     runs-on: ubuntu-latest
     steps:
       - run: echo "${{ needs.construir.outputs.huella }}" > .ultima-publicacion

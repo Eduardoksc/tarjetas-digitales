@@ -4,7 +4,7 @@ Guía para Claude Code (claude.ai/code) al trabajar en este repositorio.
 
 ## Qué es
 
-Generador de sitio estático de **tarjetas digitales para negocios locales de Colombia**. Una hoja de Google Sheets (una fila por negocio) alimenta a `generar.mjs`, que crea una página HTML autocontenida por negocio en `dist/`. GitHub Actions la publica en GitHub Pages. El cliente final llega con un QR o NFC a `/<id>/` o `/<alias>/`.
+Generador de sitio estático de **tarjetas digitales para negocios locales de Colombia**. Una hoja de Google Sheets (una fila por negocio) alimenta a `generar.mjs`, que crea una página HTML autocontenida por negocio en `dist/`. GitHub Actions la publica en Cloudflare Pages (`t.fides-link.com`; GitHub Pages se apagó el 30 nov 2026). El cliente final llega con un QR o NFC a `/<id>/` o `/<alias>/`.
 
 Todo el proyecto (código, comentarios, avisos, guía) está en **español**, con nombres de variables y funciones en español. Mantén ese idioma y el tono sencillo: quien opera el sistema no es programador.
 
@@ -50,7 +50,7 @@ Variables útiles para pruebas:
 - `SHEETS_BASE`: reemplaza `https://docs.google.com` para simular la descarga.
 - `SHEET_XLSX_FILE`: junto con `SHEET_CSV_FILE`, un `.xlsx` de la hoja para probar los vínculos con nombre.
 - `PIE_TEXTO` / `PIE_URL`: pie de página opcional.
-- `SITIO_URL`: dirección pública, para `og:url` y `og:image`. Sin ella, en Actions se deduce de `GITHUB_REPOSITORY`; en local, esas etiquetas se omiten y la consola lo dice con un `·`.
+- `SITIO_URL`: dirección pública, para `og:url` y `og:image`. Sin ella se omiten esas etiquetas: en local la consola lo dice con un `·` y en Actions avisa con `⚠`. No hay respaldo a `github.io`.
 - `CONTADOR_URL`: dirección https donde corre el contador en Cloudflare (ej. `https://t.fides-link.com`, variable `vars.CONTADOR_URL` en Actions). Con ella, los enlaces https de reseña, botones y redes salen como `<CONTADOR_URL>/ir/<id>/<clave>` (`enlace()`), se escribe `dist/<id>/enlaces.json` con los destinos reales . `dist/_routes.json` se escribe siempre. Teléfono, correo y formularios van directo. Vacía o inválida: enlaces directos (inválida avisa con `⚠`).
 
 `fallar()` termina con código 1. Pasa si no hay hoja configurada, si faltan las columnas `id`, `estado` o `nombre`, si la hoja está vacía o si no queda **ningún negocio activo**. En ese último caso Actions no publica y el sitio anterior sigue en línea; esta protección no se debe quitar.
@@ -58,7 +58,7 @@ Variables útiles para pruebas:
 ## Arquitectura
 
 ```
-Google Sheets ──CSV──► generar.mjs ──► dist/ ──► GitHub Pages ──► QR/NFC en el celular
+Google Sheets ──CSV──► generar.mjs ──► dist/ ──► Cloudflare Pages ──► QR/NFC en el celular
 logos/ + plantilla.html + iconos.mjs ──┘
 ```
 
@@ -90,8 +90,8 @@ Reglas de seguridad que se deben mantener:
 - Solo `boton4_url` a `boton9_url` usan `enlaceBoton()`, que además acepta teléfono (`enlaceLlamada()`, siempre `tel:` con solo dígitos y `+`) y correo (`enlaceCorreo()`, sin `?subject=` ni `?bcc=`). Reseñas, catálogo, redes, logo y pie siguen solo con http(s).
 - Los colores pasan por `colorHex()`, que acepta solo 6 dígitos hex.
 - `id` y `alias` pasan por `slugValido()`, y el nombre de logo por `/^[\w. -]+$/`. `logos`, `fonts`, `ir`, `panel`, `caja`, `premios` y `cumple` están reservados como `id`.
-- El panel (`/panel/<id>?k=`) solo se abre con la clave correcta: `panel.json` guarda la huella PBKDF2 (10.000 vueltas, sal `fides-panel:<id>`), nunca la clave, y el middleware lo bloquea al público en Cloudflare (en la copia de `github.io` sí es visible, por eso la clave debe tener 12 caracteres o más). La clave nunca se escribe en la consola, porque los registros de Actions son públicos.
-- `caja.json` (Mis premios y, desde B38, cumpleaños: existe si hay `clave_caja` y alguno de los dos; sin premios, `meta` y `tipo` van en `null`) guarda la huella de `clave_caja` igual (sal `fides-caja:<id>`). El middleware lo bloquea en Cloudflare y el workflow lo borra de la copia de GitHub Pages (`dist-github`), porque esa clave sirve para sumar sellos y, desde B36, para buscar una tarjeta por el celular del cliente. `/caja` y `/premios` también están reservados como `id`.
+- El panel (`/panel/<id>?k=`) solo se abre con la clave correcta: `panel.json` guarda la huella PBKDF2 (10.000 vueltas, sal `fides-panel:<id>`), nunca la clave, y el middleware lo bloquea al público en Cloudflare. La clave debe tener 12 caracteres o más, porque si se acaba el cupo diario ("fail open") el archivo queda a la vista (S10). La clave nunca se escribe en la consola, porque los registros de Actions son públicos.
+- `caja.json` (Mis premios y, desde B38, cumpleaños: existe si hay `clave_caja` y alguno de los dos; sin premios, `meta` y `tipo` van en `null`) guarda la huella de `clave_caja` igual (sal `fides-caja:<id>`). El middleware lo bloquea en Cloudflare, porque esa clave sirve para sumar sellos y, desde B36, para buscar una tarjeta por el celular del cliente. `/caja` y `/premios` también están reservados como `id`.
 - `/ir/<id>/<clave>` solo redirige a un `https://` que esté en `dist/<id>/enlaces.json` (escrito por el robot); cualquier otra cosa vuelve a `/<id>/`. No es una redirección abierta. El contador no guarda IP ni datos de la persona. Así no se puede escribir fuera de `dist/` ni leer fuera de `logos/`.
 
 ## Columnas de la hoja (pestaña Negocios)
@@ -217,23 +217,22 @@ Promesa de fides-link.com: "cuántos te visitaron, qué tocaron y cuándo". Se m
 - **Resumen para el panel:** tabla `premios_eventos (dia, id, tipo, n)` con `sello`, `tarjeta_nueva`, `completa` y `entrega` por día, sin códigos. `deshacer` descuenta.
 - **Panel (B25d):** `panel.json` lleva `premios: { meta, tipo }` (o `null`). Con eso, `cifrasPremios()` suma el mes elegido de `premios_eventos` y, en el mes en curso, cuenta en `premios` las tarjetas en curso y las llenas sin entregar. `bloquePremios()` va después de las cifras de visitas, aunque no haya visitas. Usa el `id` real, no el alias.
 - Cabeceras de la caja: `no-store`, `noindex`, `no-referrer`, `nosniff`, `X-Frame-Options: DENY` y CSP sin scripts.
-- Se usa siempre el `id` real (`data-id`), así la página del alias comparte los sellos. En la copia de `github.io` no hay Functions: se ve el código, sin sellos.
+- Se usa siempre el `id` real (`data-id`), así la página del alias comparte los sellos.
 - Probar en local: `wrangler pages dev` como en el contador; abrir `/caja/001?k=caja-prueba-001` (o `002` con `caja-prueba-002`, por compras), sumar sellos con el código que muestra la tarjeta y verlos en `/001/#premios`.
 
 ## Cumpleaños (B31)
 
 - **Tarjeta:** acción `cumple` (`href="#cumple"`, `aria-haspopup`) y hoja `#cumple` con el regalo (`.cu-premio`), las condiciones, nombre, celular (`type=tel`), mes (`<select>` de 12) y la casilla obligatoria sin marcar (`.cu-casilla`) con el texto de `textoAutorizacion()` y enlace a `POLITICA_URL`. Es un `<form method="post">` normal a `<CONTADOR_URL>/cumple/<id>` (o `/cumple/<id>` sin contador), con `required` del navegador: no necesita JavaScript.
-- **Servidor (`functions/cumple/[id].js` + `servidor/cumple.js`):** solo POST (GET redirige a `/<id>/#cumple`). Exige `caja.json` con `cumple` (`datosCumple()`), Origin propio, `null` o `*.github.io`, nombre de 2 a 40 letras, `celularValido()` de la caja, mes 1–12 y `autorizo=si`. Tabla `cumple (id, telefono, nombre, mes, autorizado, texto, canjeado)` con clave `(id, telefono)`: un celular ya inscrito **no se cambia** desde la tarjeta (`ON CONFLICT DO NOTHING`, y la respuesta es el mismo "Listo" para no revelar quién está inscrito), porque cualquiera podría escribir el número de otra persona; para corregir, el dueño borra la fila en el panel y la persona se inscribe de nuevo. `texto` es la autorización aceptada; `canjeado` es el año en que se entregó el regalo. Límite: 10 inscripciones por hora, por negocio y por conexión (`cumple_envios`, con `quien()`). Responde una página clara con el color del negocio ("¡Listo, <nombre>!"), con `no-store`, CSP sin scripts y `X-Frame-Options: DENY`.
+- **Servidor (`functions/cumple/[id].js` + `servidor/cumple.js`):** solo POST (GET redirige a `/<id>/#cumple`). Exige `caja.json` con `cumple` (`datosCumple()`), Origin propio o `null`, nombre de 2 a 40 letras, `celularValido()` de la caja, mes 1–12 y `autorizo=si`. Tabla `cumple (id, telefono, nombre, mes, autorizado, texto, canjeado)` con clave `(id, telefono)`: un celular ya inscrito **no se cambia** desde la tarjeta (`ON CONFLICT DO NOTHING`, y la respuesta es el mismo "Listo" para no revelar quién está inscrito), porque cualquiera podría escribir el número de otra persona; para corregir, el dueño borra la fila en el panel y la persona se inscribe de nuevo. `texto` es la autorización aceptada; `canjeado` es el año en que se entregó el regalo. Límite: 10 inscripciones por hora, por negocio y por conexión (`cumple_envios`, con `quien()`). Responde una página clara con el color del negocio ("¡Listo, <nombre>!"), con `no-store`, CSP sin scripts y `X-Frame-Options: DENY`.
 - **Panel:** `bloqueCumple()` (cumplen en el mes que se ve, inscritos y regalos entregados) y `/panel/<id>?k=…&ver=cumple&cm=<1-12>` (`paginaCumple()`): por persona, nombre, celular oculto, "Saludar por WhatsApp" (`wa.me` con saludo y regalo), "Marcar regalo entregado" / "Deshacer entregado" y "Borrar sus datos" dentro de un `<details>`. Las acciones son POST a la misma dirección (`onRequestPost`, con revisión de Origin).
 - **Caja (B38):** con cumpleaños, `/caja/<id>` abre aunque no haya Mis premios (`datosCaja()`; subtítulo "Caja · Cumpleaños" o "Premios y cumpleaños") y muestra la lista del mes en curso (`htmlCumple()`, `.cu-*`): nombre, celular oculto y "Entregar regalo" / "Deshacer entregado", más "Buscar por celular" (`buscarCumple()`; si cumple en otro mes, lo dice sin botón; 10 búsquedas sin resultado en una hora bloquean la búsqueda en esa conexión, `caja_intentos` con `cumple-buscar:<id>`, para que no se adivinen los 3 dígitos ocultos). Las acciones `cumple_canjear` y `cumple_quitar` mandan el `rowid` (`accionCumpleFila()`, que exige el mismo `id`), nunca el celular, para que no quede completo ni en el HTML. Sin saludo ni borrado: eso es del dueño en el panel, que conserva la lista completa.
-- El correo del día 1 con la lista en PDF es B32 y todavía no existe. Los datos no están en `dist/` ni en GitHub Pages: solo en D1.
+- El correo del día 1 con la lista en PDF es B32 y todavía no existe. Los datos no están en `dist/`: solo en D1.
 
 ## Particularidades conocidas
 
 - El robot avisa (sin detener el build) cuando un botón extra lleva a una red que ya está en los círculos, cuando dos acciones empiezan igual ("Pedir" y "Pedidos") y cuando el titular trae signos sobrantes (". !").
 - `PRODUCT.md` y `.impeccable/` son de la skill `impeccable` (instalada en local, fuera de Git): contexto del producto y diagnósticos de `/impeccable critique`.
 - Los tokens se reemplazan en secuencia. Un texto de la hoja que contenga `{{OTRO_TOKEN}}` se expande. No es XSS, pero es un error.
-- Las visitas que entran por la copia de GitHub Pages (`github.io`) no se cuentan: el contador solo corre en Cloudflare. Los toques sí, porque los botones apuntan a `CONTADOR_URL`.
 - El formulario a WhatsApp, el Wi-Fi, los teléfonos y los correos no pasan por el contador.
 - Los SVG de `logos/` se publican sin limpiar.
 - La vista previa al compartir depende de quien la genere: `robots.txt` (`Disallow: /`) puede dejar sin datos a los rastreadores que lo respetan, como el de X. No se ha probado en un chat real, porque requiere publicar.
