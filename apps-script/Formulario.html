@@ -138,8 +138,8 @@
       <h3>Catálogo o menú</h3>
       <div class="g3">
         <label class="c" style="grid-column:span 3"><span>Enlace</span><input data-c="catalogo" placeholder="https://…"></label>
-        <label class="c"><span>Texto <i data-cont="texto_catalogo" data-max="16"></i></span><input data-c="texto_catalogo" placeholder="Ver catálogo"></label>
-        <label class="c"><span>Subtítulo <i data-cont="detalle_catalogo" data-max="30"></i></span><input data-c="detalle_catalogo"></label>
+        <label class="c"><span>Texto <i data-cont="texto_catalogo" data-max="16"></i></span><input data-c="texto_catalogo" data-lista="textoCatalogo" data-vacio="Ver catálogo (por defecto)"></label>
+        <label class="c"><span>Subtítulo <i data-cont="detalle_catalogo" data-max="30"></i></span><input data-c="detalle_catalogo" data-lista="detalle" data-vacio="Sin subtítulo"></label>
         <label class="c"><span>Etiqueta <i data-cont="etiqueta_catalogo" data-max="10"></i></span><input data-c="etiqueta_catalogo" data-lista="etiqueta" data-vacio="Sin etiqueta"></label>
       </div>
     </div>
@@ -195,7 +195,9 @@
       <h3>Cumpleaños</h3>
       <div class="g3">
         <label class="c" style="grid-column:span 2"><span>Regalo <i data-cont="cumple" data-max="60"></i></span><input data-c="cumple" placeholder="20% en el mes de tu cumpleaños"></label>
-        <label class="c"><span>Texto del botón <i data-cont="cumple_texto" data-max="16"></i></span><input data-c="cumple_texto" placeholder="Tu cumpleaños"></label>
+        <label class="c"><span>Texto del botón <i data-cont="cumple_texto" data-max="16"></i></span><input data-c="cumple_texto" data-lista="cumpleTexto" data-vacio="Tu cumpleaños (por defecto)"></label>
+        <label class="c"><span>Subtítulo <i data-cont="detalle_cumple" data-max="30"></i></span><input data-c="detalle_cumple" data-lista="detalleCumple" data-vacio="Automático: el regalo, si cabe"></label>
+        <label class="c"><span>Etiqueta <i data-cont="etiqueta_cumple" data-max="10"></i></span><input data-c="etiqueta_cumple" data-lista="etiquetaCumple" data-vacio="Sin etiqueta"></label>
         <label class="c" style="grid-column:span 3"><span>Condiciones (letra pequeña)</span><input data-c="cumple_condiciones" maxlength="160"></label>
       </div>
     </div>
@@ -238,8 +240,33 @@ var LISTAS = {
   fotos: [],
   pagoTexto: ['Pagar aquí', 'Paga aquí', 'Medios de pago', 'Paga con Nequi', 'Paga tu pedido', 'Paga tu cita', 'Haz tu aporte', 'Ofrenda', 'Paga tu cuota'],
   detallePago: ['Copia el número y paga', 'Desde cualquier banco', 'Paga sin efectivo', 'Transferencia inmediata', 'Paga sin filas', 'Nequi, Daviplata o banco', 'Envía tu comprobante'],
-  etiqueta: ['Nuevo', 'Gratis', 'Promo', 'Hoy', 'Popular', 'Rápido', 'Fácil', 'Bre-B', 'Sin filas', 'Seguro'],
+  etiqueta: ['Nuevo', 'Gratis', 'Promo', 'Hoy', 'Popular', 'Rápido', 'Fácil', '-10 %', 'Bre-B', 'Sin filas', 'Seguro'],
+  // Textos de botón (máximo 16 letras). Si lo dejas en "Automático", el robot pone el del ícono.
+  textoBoton: ['Cómo llegar', 'Waze', 'Ver menú', 'Ver catálogo', 'Nuestra carta', 'Agenda tu cita', 'Reservar', 'Haz tu pedido', 'Pide a domicilio',
+    'Llámanos', 'Enviar correo', 'Nuestras sedes', 'Horario', 'Promociones', 'Medios de pago', 'Haz tu solicitud', 'Nuestra web', 'Más información',
+    'Servicios', 'Nosotros', 'Parroquia', 'Pedir una misa', 'Matrimonios', 'Bautizos', 'Grupos', 'Requisitos', 'Administración', 'Portería',
+    'Reservar salón', 'Reglamento', 'Regala una cita', 'Club VIP', 'Descuentos', 'Apóyanos', 'Recomiéndanos', 'Mascotas'],
+  textoCatalogo: ['Ver catálogo', 'Ver menú', 'Nuestra carta', 'Ver productos', 'Lista de precios', 'Servicios', 'Nuestra web'],
+  // Subtítulos (máximo 30 letras): los mismos de la lista de la hoja
+  detalle: ['Respuesta en minutos', 'Elige el día y la hora', 'Sin filas ni esperas', 'Pide sin salir de casa', 'Precios y fotos', 'Novedades de la semana',
+    'Horarios', 'Abre Waze o Google Maps', 'Paga con Nequi o tarjeta', 'Requisitos y documentos', 'De lunes a sábado', 'Solo toma un minuto',
+    'Mira nuestra carta', 'Encuentra la sede más cercana', 'Chatea con nosotros', 'Comunidad de laicos', 'Conócenos en nuestra web', 'Bono de regalo',
+    'Te respondemos primero', 'Regala esta experiencia'],
+  cumpleTexto: ['Tu cumpleaños', 'Feliz cumpleaños', 'Cumpleañeros', 'Regalo en tu mes', 'Tu regalo'],
+  detalleCumple: ['Un regalo en tu mes', 'Te celebramos en tu mes', 'Inscríbete gratis', 'Descuento en tu mes', 'Regalo sorpresa en tu mes', 'Solo toma un minuto'],
+  etiquetaCumple: ['Nuevo', 'Gratis', 'Regalo', 'Promo', 'Hoy', 'Popular', '-10 %'],
 };
+// Nombre en español de cada ícono (la clave es lo que se guarda en la hoja)
+var NOMBRE_ICONO = {
+  instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', youtube: 'YouTube', x: 'X', telegram: 'Telegram',
+  maps: 'Cómo llegar (Google Maps)', waze: 'Waze', menu: 'Menú', catalogo: 'Catálogo', domicilio: 'Domicilio o pedidos', tienda: 'Tienda o sedes',
+  reservas: 'Citas y reservas', llamar: 'Llamar', correo: 'Correo', horario: 'Horario', promos: 'Promociones', pago: 'Pagos',
+  formulario: 'Formulario o solicitud', web: 'Página web', enlace: 'Enlace', iglesia: 'Iglesia', personas: 'Personas o grupos', boda: 'Bodas',
+  salud: 'Salud', casa: 'Casa o administración', documento: 'Documento o requisitos', tijeras: 'Tijeras (peluquería)', info: 'Información',
+  regalo: 'Regalo', cumpleanos: 'Cumpleaños', premio: 'Premio', vip: 'VIP', sellos: 'Sellos', descuento: 'Descuento', cafe: 'Café',
+  corazon: 'Corazón', compartir: 'Compartir', mascotas: 'Mascotas'
+};
+function nombreIcono(k) { return NOMBRE_ICONO[k] || k; }
 var OTRO = '__otro__';
 
 // Lista desplegable de verdad para un campo de texto: elige una opción o "Escribir otro…" (muestra la caja de texto)
@@ -366,18 +393,18 @@ function pintarExtras() {
   estado.extras.forEach(function (e, i) {
     var d = document.createElement('div');
     d.className = 'caja';
-    var iconos = '<option value="">Automático</option>' + ICONOS.map(function (k) { return '<option' + (k === e.icono ? ' selected' : '') + '>' + k + '</option>'; }).join('');
+    var iconos = '<option value="">Automático (según el texto o el enlace)</option>' + ICONOS.map(function (k) { return '<option value="' + k + '"' + (k === e.icono ? ' selected' : '') + '>' + nombreIcono(k) + '</option>'; }).join('');
     d.innerHTML =
       '<h3>Botón ' + (i + 1) + '<span class="sp"></span><button type="button" class="mini rojo" data-quitar>Quitar</button></h3>' +
       '<div class="g3">' +
       '<label class="c"><span>Tipo</span><select data-k="tipo"><option value="web">Página web</option><option value="telefono">Teléfono</option><option value="correo">Correo</option><option value="formulario">Formulario a WhatsApp</option></select></label>' +
-      '<label class="c"><span>Texto <i>' + e.texto.length + ' / 16</i></span><input data-k="texto" value="' + esc(e.texto) + '"></label>' +
+      '<label class="c"><span>Texto <i>' + e.texto.length + ' / 16</i></span><input data-k="texto" data-lista="textoBoton" data-vacio="Automático según el ícono" value="' + esc(e.texto) + '"></label>' +
       '<label class="c"><span>Ícono</span><select data-k="icono">' + iconos + '</select></label>' +
       '<label class="c destino" style="grid-column:span 3"><span>' + (e.tipo === 'telefono' ? 'Teléfono' : e.tipo === 'correo' ? 'Correo' : 'Enlace') + '</span><input data-k="destino" value="' + esc(e.destino) + '" placeholder="' + (e.tipo === 'telefono' ? '3001234567' : e.tipo === 'correo' ? 'hola@negocio.com' : 'https://…') + '"></label>' +
       '<label class="c form" style="grid-column:span 3"><span>¿Qué puede elegir el cliente? (opcional)</span><input data-k="opciones" value="' + esc(e.opciones) + '" placeholder="Corte | Barba | Corte y barba"></label>' +
       '<p class="ayuda form" style="grid-column:span 3;margin:-4px 0 0">Salen como botones para tocar en vez de escribir (por ejemplo, el servicio que quiere). Sepáralas con una raya vertical <b>|</b>, máximo 6. Si lo dejas vacío, el cliente escribe el motivo.</p>' +
       '<label class="c form" style="grid-column:span 3"><span>Preguntas propias (opcional, una por renglón; si lo dejas vacío pregunta motivo, nombre y detalle)</span><textarea data-k="campos" placeholder="Nombre&#10;Fecha (fecha)&#10;Servicio: Corte | Barba">' + esc(e.campos) + '</textarea></label>' +
-      '<label class="c"><span>Subtítulo <i>' + e.detalle.length + ' / 30</i></span><input data-k="detalle" value="' + esc(e.detalle) + '"></label>' +
+      '<label class="c"><span>Subtítulo <i>' + e.detalle.length + ' / 30</i></span><input data-k="detalle" data-lista="detalle" data-vacio="Sin subtítulo" value="' + esc(e.detalle) + '"></label>' +
       '<label class="c"><span>Etiqueta</span><input data-k="etiqueta" data-lista="etiqueta" data-vacio="Sin etiqueta" value="' + esc(e.etiqueta) + '"></label>' +
       '</div>';
     $('[data-k="tipo"]', d).value = e.tipo;
@@ -544,7 +571,7 @@ function premioVisible() {
   $$('.compras').forEach(function (x) { x.classList.toggle('oculto', p !== 'compras'); });
 }
 $('#premioSi').onchange = premioVisible;
-$$('.iconos').forEach(function (s) { s.innerHTML += ICONOS.map(function (k) { return '<option>' + k + '</option>'; }).join(''); });
+$$('.iconos').forEach(function (s) { s.innerHTML += ICONOS.map(function (k) { return '<option value="' + k + '">' + nombreIcono(k) + '</option>'; }).join(''); });
 $$('[data-generar]').forEach(function (b) {
   b.onclick = function () {
     var c = b.getAttribute('data-generar');
