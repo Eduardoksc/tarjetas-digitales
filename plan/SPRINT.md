@@ -2,50 +2,27 @@
 
 Un sprint es una vuelta corta (una semana) que termina con algo que ya se puede probar. Solo hay un sprint abierto a la vez.
 
-## Sprint 1: cerrar el MVP
+## Sprint 2: formulario para ingresar negocios
 
-**Del 23 al 29 de noviembre de 2026.**
+**Del 1 al 7 de diciembre de 2026.**
 
-**Meta:** que cualquier QR impreso, viejo o nuevo, abra la tarjeta correcta, que todo esté probado en un celular real y que se cierren los riesgos de seguridad que encontró la auditoría.
+**Meta:** dar de alta y editar un negocio desde un formulario dentro de la hoja, sin tocar las columnas a mano, y publicarlo con un botón.
 
 | # | Tarea | Quién | Estado |
 |---|---|---|---|
-| B01 | ~~Redirigir los QR viejos de `github.io`~~ | Claude | Descartado: no hay QR impresos con github.io |
-| S1 | Sacar `panel.json` de la copia de GitHub Pages: se apagó GitHub Pages | Claude + Eduardo | **Hecho** (30 nov 2026) |
-| S2 | Token del botón de la hoja con permiso mínimo | Claude + Eduardo | **Hecho** (30 nov 2026) |
-| S3 | Límite de pedidos y "fail open" en Cloudflare | Eduardo | **Hecho** (30 nov 2026) |
-| S4 | Revisar editores de la hoja y fuerza de las claves de panel | Eduardo | Pendiente |
-| B02 | Probar el formulario en un celular real | Eduardo | Pendiente |
-| B03 | Probar la vista previa al compartir por WhatsApp | Eduardo | Pendiente |
-| B04 | Probar un hablador con QR y NFC | Eduardo | Pendiente |
+| B42 | Página "no disponible" para los negocios pausados (hoy Cloudflare sigue mostrando la copia vieja) | Claude | Pendiente |
+| B39 | Formulario en la hoja (5 secciones) con "Guardar borrador" y "Guardar y generar página" | Claude | Pendiente |
+| B40 | Botón de pagos (muestra A: acción principal del mosaico) | Claude | Pendiente: falta definir qué abre |
+| B41 | WhatsApp flotante, fuera del mosaico | Claude | Pendiente |
 
 **Cómo se prueba al final:**
-- Escanear un QR nuevo.
-- Comprobar que `eduardoksc.github.io/tarjetas-digitales/001/panel.json` ya no existe.
-- Publicar con el botón nuevo de la hoja.
-- Enviar una solicitud desde el formulario.
-- Ver las visitas en el panel de `001`.
+- Crear un negocio de prueba desde **Tarjetas → Nuevo negocio**, con botones, pagos y premios, y publicarlo con "Guardar y generar página".
+- Editarlo desde **Tarjetas → Editar negocio** y ver el cambio en `t.fides-link.com/<id>/`.
+- Pausarlo y comprobar que su dirección muestra "no disponible".
 
-## Sprint 2 (siguiente): diseño con Hallmark
+## Sprint 3 (después): diseño con Hallmark
 
-**Del 30 de noviembre al 6 de diciembre de 2026.** Empieza solo cuando cierre el sprint 1.
-
-**Meta:** una segunda opinión de diseño sobre las tarjetas y el sitio, y aplicar lo que apruebes sin romper las reglas de las tarjetas.
-
-| # | Tarea | Dónde | Quién |
-|---|---|---|---|
-| D0 | Preparar Hallmark (copiarla a `.claude\skills`, capturas, `.gitignore`) | Tu equipo | Claude |
-| D1 | Auditoría de las tarjetas Mostrador y Premium | `tarjetas-digitales` | Claude |
-| D2 | Pulido aprobado de las tarjetas, más W1 y W2 | `tarjetas-digitales` | Claude |
-| D3 | Auditoría del sitio fides-link.com | `sitio-web` | Claude |
-| D4 | Rediseño del sitio con la marca fija y `design.md` | `sitio-web` | Claude |
-
-**Cómo se prueba al final:**
-- Las capturas de antes y después (`.hallmark/compare.html`) de una tarjeta Mostrador, una Premium y la portada del sitio.
-- Las tarjetas siguen pesando unos 70 KB sin logo y se ven bien a 360 px.
-- El sitio no inventa cifras ni testimonios.
-
-D5 (panel) y el resto del backlog quedan para un sprint posterior.
+Pospuesto el 30 nov 2026 porque el formulario es prioritario. Tareas D0 a D4 del [BACKLOG](BACKLOG.md): auditoría y pulido de las tarjetas (con W1 y W2) y del sitio fides-link.com.
 
 ## Cómo trabajar un sprint con Claude
 
@@ -56,4 +33,15 @@ D5 (panel) y el resto del backlog quedan para un sprint posterior.
 
 ## Sprints anteriores
 
-Ninguno todavía.
+### Sprint 1: cerrar el MVP (23 al 30 de noviembre de 2026)
+
+**Meta:** que cualquier QR abra la tarjeta correcta, probado en un celular real, y cerrar los riesgos de la auditoría.
+
+| # | Tarea | Resultado |
+|---|---|---|
+| B01 | Redirigir los QR viejos de `github.io` | Descartado: no había QR impresos con github.io |
+| S1 | Sacar `panel.json` de GitHub Pages | Hecho: GitHub Pages apagado y despublicado |
+| S2 | Token del botón de la hoja con permiso mínimo | Hecho y probado desde la hoja |
+| S3 | Límite de pedidos y "fail open" en Cloudflare | Hecho y probado en las seis rutas |
+| S4 | Editores de la hoja y fuerza de las claves | Cerrado a pedido de Eduardo. Solo él edita; la hoja sigue compartida por enlace (S11) |
+| B02, B03, B04 | Pruebas en celular real (formulario, vista previa, QR y NFC) | Cerradas a pedido de Eduardo |

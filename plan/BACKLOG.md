@@ -10,10 +10,10 @@ Las tareas **S** salen de la auditoría de seguridad de Cloudflare y las **W**, 
 
 | # | Tarea | Quién | Estado |
 |---|---|---|---|
-| S4 | Revisar quién puede editar la hoja y que las claves de panel sean largas y al azar (cambiar las que no). | Eduardo | Pendiente |
-| B02 | Probar en un celular real el formulario a WhatsApp, con y sin JavaScript (que los espacios no lleguen como `+`). | Eduardo | Pendiente |
-| B03 | Probar en un chat real de WhatsApp la vista previa al compartir una tarjeta (foto, nombre, descripción). | Eduardo | Pendiente |
-| B04 | Imprimir un hablador con QR (`?o=qr`) y NFC (`?o=nfc`) y comprobar en el panel que cada uno cuenta en su lugar. | Eduardo | Pendiente |
+| B42 | **Página "no disponible" para negocios pausados.** Al pausar un negocio, su carpeta desaparece de la publicación, pero Cloudflare sigue mostrando la copia vieja de las direcciones ya visitadas (pasó con 012). El robot publicará en `/<id>/` una página sencilla "Esta página no está disponible por ahora", que reemplaza esa copia. | Claude | Pendiente (sprint 2) |
+| B39 | **Formulario en la hoja** (Apps Script, decidido el 30 nov 2026): menú **Tarjetas → Nuevo negocio / Editar negocio**, ventana con 5 secciones (datos básicos, botones, contenido, fidelización, revisar y publicar), "Guardar borrador" y "Guardar y generar página" con el token de S2. Escribe en las mismas columnas por su encabezado, así que `generar.mjs` no cambia. Solo lo usa Eduardo. | Claude | Pendiente (sprint 2) |
+| B40 | **Botón de pagos:** columnas nuevas para los medios de pago del negocio; acción principal del mosaico, a ancho completo y en el color del negocio (muestra A, elegida el 30 nov 2026). La tarjeta no cobra ni pide datos de tarjetas. | Claude | Pendiente: falta definir qué abre |
+| B41 | **WhatsApp flotante:** el botón de WhatsApp sale del mosaico y queda como círculo verde fijo abajo a la derecha, en las dos plantillas. | Claude | Pendiente (sprint 2) |
 | B05 | Primera tarjeta de un cliente real de un nicho elegido, con su `clave_panel`. | Eduardo | Pendiente |
 | B06 | Quitar la etiqueta "Pronto" del panel en la landing, porque ya está en línea. Se hace en la carpeta `sitio-web`. | Claude | Pendiente |
 | B26 | En las visitas de venta, preguntar si pagarían por un programa de premios por visita o por compra en el celular, y anotar las respuestas en `marketing/prospectos/`. Decide si B25 sube de prioridad. | Eduardo | Pendiente |
@@ -49,6 +49,7 @@ Solo se venden **dos programas**: premios por visitas o compras, y descuento en 
 | S8 | Límites en la lectura del `.xlsx` (tamaño descomprimido y rango de celdas) y aviso cuando un vínculo con nombre reemplaza otra URL visible. | Claude | Pendiente |
 | S9 | Siguiente auditoría (perfil `standard`) con lo que quedó sin revisar: URLs viejas de cada despliegue de Cloudflare con claves revocadas, claves en texto plano en la hoja compartida, `_routes.json` y cabeceras. | Claude | Pendiente |
 | S10 | Que las huellas de las claves (`panel.json`, `caja.json`) no sean archivos públicos: guardarlas en una variable o en la base de Cloudflare, para que no queden a la vista si se acaba el cupo diario ("fail open") ni en la copia de GitHub Pages. | Claude | Pendiente |
+| S11 | **Volver privada la hoja:** el robot la lee con una cuenta de servicio de Google (llave en los secretos de GitHub) y la hoja deja de estar compartida por enlace y publicada en la web, donde cualquiera con el enlace ve las claves. Pospuesto por Eduardo el 30 nov 2026. | Claude + Eduardo | Pendiente |
 | W1 | Con portada, la foto lleva `fetchpriority="high"` (es lo más grande de la página); sin portada, el logo. | Claude | Pendiente |
 | W2 | La hoja del formulario no arrastra la página de atrás al desplazarse (`overscroll-behavior: contain`). | Claude | Pendiente |
 | D0 | Preparar Hallmark: ~~copiarla a `.claude\skills`~~ (hecho el 22 nov 2026), instalar `puppeteer-core` solo para las capturas y agregar `.hallmark/` a `.gitignore`. | Claude | En parte |
@@ -94,6 +95,8 @@ Lo que se termine en cada sprint baja aquí, con la fecha.
 
 | # | Tarea | Fecha |
 |---|---|---|
+| S4 | Revisión de la hoja: solo Eduardo la edita; sigue compartida por enlace (eso queda en S11). Cerrada a pedido de Eduardo | 30 nov 2026 |
+| B02–B04 | Pruebas en celular real del formulario, la vista previa al compartir y el hablador con QR y NFC. Cerradas a pedido de Eduardo | 30 nov 2026 |
 | S3 | Cloudflare: *Fail open* en las Functions y regla "Tarjetas: frenar abusos" (30 pedidos cada 10 s por IP en tarjetas, `/ir/`, `/premios/`, `/caja/`, `/panel/` y `/cumple/`); probada con ráfagas: responde 429 en las seis rutas | 30 nov 2026 |
 | S2 | El botón "Publicar cambios ahora" usa `workflow_dispatch` con un token de solo **Actions: Read and write**; probado desde la hoja. El robot ya no acepta `repository_dispatch` | 30 nov 2026 |
 | S1 | GitHub Pages apagado: el robot publica solo en Cloudflare, el cumpleaños ya no acepta envíos desde `github.io` y el sitio de github.io está despublicado (`panel.json` responde 404) | 30 nov 2026 |
