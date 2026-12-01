@@ -68,6 +68,7 @@ Archivos:
 - `plantilla.html` (tema Mostrador) y `plantilla-premium.html` (tema Premium): HTML y CSS con marcadores `{{TOKEN}}`. No tienen JavaScript. Si cambias la estructura HTML de una, cambia también la otra.
 - `iconos.mjs`: trazos SVG de marcas (Simple Icons, CC0): whatsapp, instagram, facebook, tiktok, youtube, x, telegram, maps, waze.
 - `logos/`: archivos de logo referenciados por la columna `logo`.
+- `subir-imagenes.bat`: sube a GitHub solo la carpeta `logos/` (commit con pathspec, `pull --rebase --autostash` y push). El escritorio de Eduardo tiene un acceso directo "Subir imágenes". El formulario de la hoja lee `logos/` de GitHub, no la carpeta local.
 - `ejemplo-negocios.csv`: datos de ejemplo con todas las columnas.
 - `.github/workflows/publicar.yml`: corre en push a `main`, cada 10 min (cron), y a mano con `workflow_dispatch` (también lo usa el botón de la hoja).
 - `functions/` y `servidor/contador.js`: contador de visitas y toques en Cloudflare Pages Functions con una base D1 (ver "Contador de visitas y toques"). Solo corre en Cloudflare; el job `cloudflare` del workflow los publica junto con `dist/`.

@@ -482,7 +482,7 @@ Una tarjeta impresa no se corrige, **el enlace sí**. Por eso todo QR y NFC llev
 
 ## Cómo agregar un negocio nuevo (5 minutos)
 
-1. Guarda el logo en la carpeta `logos/` del proyecto (confirma y sincroniza en VS Code).
+1. Copia el logo (y la portada, si hay) a la carpeta `logos/` del proyecto y dale doble clic a **Subir imágenes** en el escritorio.
 2. En la hoja agrega una fila: el siguiente `id`, `activo`, nombre, color, logo y enlaces.
 3. Espera unos minutos, o presiona **Publicar ahora**.
 4. Abre `tudominio.co/004` en tu celular y **pruébalo antes de entregar**: reseña, catálogo, WhatsApp y los demás botones.
@@ -490,7 +490,9 @@ Una tarjeta impresa no se corrige, **el enlace sí**. Por eso todo QR y NFC llev
 
 **Dar de alta o editar un negocio con el formulario.** En la hoja, **Tarjetas → Nuevo negocio** abre una ventana con 5 secciones: datos básicos, botones (WhatsApp, pagos, catálogo, hasta 6 botones más y el orden), contenido (reseñas, Wi-Fi y redes), fidelización (premios, cumpleaños y claves, con botón **Generar**) y revisar y publicar. Trae el siguiente id libre y empieza **pausado**, como borrador.
 
-1. Si el negocio tiene logo o portada, súbelos antes a la carpeta `logos/` de GitHub: el formulario los muestra en la lista.
+1. Si el negocio tiene logo o portada, cópialos a la carpeta `logos/` y dale doble clic a **Subir imágenes** en el escritorio. El formulario lee la carpeta de GitHub, no la de tu computador: en un minuto aparecen en la lista (cierra el formulario y vuelve a abrirlo). Usa nombres sin tildes, ñ ni paréntesis, como `logo015.png`.
+
+   **Subir imágenes** (`subir-imagenes.bat`) sube solo la carpeta `logos/`: lo nuevo, lo cambiado y lo borrado. Si no hay nada nuevo, lo dice. Si falla, revisa el internet y vuelve a intentarlo.
 2. Llena las secciones. Los contadores avisan si un texto es muy largo.
 3. En **Revisar y publicar**, lo marcado con ✖ hay que corregirlo; lo marcado con ⚠ es un consejo.
 4. **Guardar** escribe la fila (el robot la publica en unos 10 minutos si está activa). **Guardar y publicar ahora** además le pide al robot que publique ya.
