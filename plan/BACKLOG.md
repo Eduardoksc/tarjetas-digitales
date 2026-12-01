@@ -10,7 +10,6 @@ Las tareas **S** salen de la auditoría de seguridad de Cloudflare y las **W**, 
 
 | # | Tarea | Quién | Estado |
 |---|---|---|---|
-| B42 | **Página "no disponible" para negocios pausados.** Al pausar un negocio, su carpeta desaparece de la publicación, pero Cloudflare sigue mostrando la copia vieja de las direcciones ya visitadas (pasó con 012). El robot publicará en `/<id>/` una página sencilla "Esta página no está disponible por ahora", que reemplaza esa copia. | Claude | Pendiente (sprint 2) |
 | B39 | **Formulario en la hoja** (Apps Script, decidido el 30 nov 2026): menú **Tarjetas → Nuevo negocio / Editar negocio**, ventana con 5 secciones (datos básicos, botones, contenido, fidelización, revisar y publicar), "Guardar borrador" y "Guardar y generar página" con el token de S2. Escribe en las mismas columnas por su encabezado, así que `generar.mjs` no cambia. Solo lo usa Eduardo. | Claude | Pendiente (sprint 2) |
 | B40 | **Botón de pagos:** columnas nuevas para los medios de pago del negocio; acción principal del mosaico, a ancho completo y en el color del negocio (muestra A, elegida el 30 nov 2026). La tarjeta no cobra ni pide datos de tarjetas. | Claude | Pendiente: falta definir qué abre |
 | B41 | **WhatsApp flotante:** el botón de WhatsApp sale del mosaico y queda como círculo verde fijo abajo a la derecha, en las dos plantillas. | Claude | Pendiente (sprint 2) |
@@ -95,6 +94,7 @@ Lo que se termine en cada sprint baja aquí, con la fecha.
 
 | # | Tarea | Fecha |
 |---|---|---|
+| B42 | Negocio pausado: el robot publica "Página no disponible" con su nombre en `/<id>/` y en su alias, que reemplaza la copia vieja que Cloudflare seguía mostrando (pasó con 012) | 1 dic 2026 |
 | S4 | Revisión de la hoja: solo Eduardo la edita; sigue compartida por enlace (eso queda en S11). Cerrada a pedido de Eduardo | 30 nov 2026 |
 | B02–B04 | Pruebas en celular real del formulario, la vista previa al compartir y el hablador con QR y NFC. Cerradas a pedido de Eduardo | 30 nov 2026 |
 | S3 | Cloudflare: *Fail open* en las Functions y regla "Tarjetas: frenar abusos" (30 pedidos cada 10 s por IP en tarjetas, `/ir/`, `/premios/`, `/caja/`, `/panel/` y `/cumple/`); probada con ráfagas: responde 429 en las seis rutas | 30 nov 2026 |

@@ -1062,7 +1062,11 @@ async function prepararNegocio(fila, num) {
     return null;
   }
   const estado = normalizar(g('estado'));
-  if (!['activo', 'si', 'activa'].includes(estado)) return { id, pausado: true };
+  // Pausado: no se arma la tarjeta, pero se publica una página "no disponible" (B42) con su nombre y su alias
+  if (!['activo', 'si', 'activa'].includes(estado)) {
+    const aliasPausado = g('alias').toLowerCase();
+    return { id, pausado: true, nombre: g('nombre'), alias: slugValido(aliasPausado) ? aliasPausado : '' };
+  }
 
   const nombre = g('nombre');
   if (!nombre) {
@@ -1995,6 +1999,7 @@ for (const [destino, origen] of Object.entries(FUENTES)) {
 const negocios = [];
 const vistos = new Set();
 let pausados = 0;
+const pausadosLista = [];
 
 for (const [i, celdas] of filas.slice(1).entries()) {
   const fila = Object.fromEntries(encabezados.map((h, j) => [h, celdas[j] ?? '']));
@@ -2007,6 +2012,7 @@ for (const [i, celdas] of filas.slice(1).entries()) {
   vistos.add(n.id);
   if (n.pausado) {
     pausados++;
+    pausadosLista.push(n);
     continue;
   }
   negocios.push(n);
@@ -2025,6 +2031,11 @@ for (const n of negocios) {
       n.alias = '';
     } else nombresUsados.add(n.alias);
   }
+}
+// El alias de un negocio pausado solo se usa si nadie más lo tiene
+for (const n of pausadosLista) {
+  if (n.alias && !nombresUsados.has(n.alias)) nombresUsados.add(n.alias);
+  else n.alias = '';
 }
 
 const ITERACIONES_PANEL = 10000; // pocas, porque Cloudflare gratis da 10 ms por visita al panel
@@ -2075,6 +2086,16 @@ for (const n of negocios) {
 }
 
 await writeFile(`${SALIDA}/index.html`, paginaSimple('Tarjeta digital', 'Escanea la tarjeta de un negocio para ver su página.'));
+// Negocios pausados (B42): si su carpeta quedara vacía, Cloudflare seguiría mostrando la copia vieja de la tarjeta
+// en las direcciones ya visitadas. Esta página la reemplaza y le dice al cliente que no está disponible.
+const RESERVADOS = ['logos', 'fonts', 'ir', 'panel', 'caja', 'premios', 'cumple'];
+for (const n of pausadosLista) {
+  const html = paginaSimple('Página no disponible', `${n.nombre ? `La página de ${n.nombre}` : 'Esta página'} no está disponible en este momento.`);
+  for (const carpeta of [n.id, n.alias].filter((c) => c && !RESERVADOS.includes(c))) {
+    await mkdir(`${SALIDA}/${carpeta}`, { recursive: true });
+    await writeFile(`${SALIDA}/${carpeta}/index.html`, html);
+  }
+}
 await writeFile(`${SALIDA}/404.html`, paginaSimple('Esta tarjeta no está disponible', 'Pídele al negocio que la revise o intenta de nuevo más tarde.'));
 await writeFile(`${SALIDA}/robots.txt`, 'User-agent: *\nDisallow: /\n');
 if (CONTADOR_URL && !contadorListo()) console.log(`⚠ CONTADOR_URL "${CONTADOR_URL}" no es una dirección https válida. Los botones van directo y no se cuentan.`);

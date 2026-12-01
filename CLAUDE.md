@@ -39,7 +39,7 @@ Qué esperar con `ejemplo-negocios.csv`:
 - `dist/001/panel.json` (columna `clave_panel` = `panel-prueba-001`): el panel de resultados, que solo corre en Cloudflare (`/panel/001?k=panel-prueba-001`).
 - `dist/001/` (visitas, 8 sellos con tijeras) y `dist/002/` (compras, 6 sellos de $25.000 con taza) tienen "Mis premios" y su `caja.json`. Ábrelos con `#premios`.
 - `dist/001/` tiene el botón "Tu cumpleaños" (columnas `cumple` y `cumple_condiciones`) y `panel.json` lleva `cumple`. Ábrelo con `#cumple`; la inscripción solo se guarda en Cloudflare (`/cumple/001`).
-- `003` está `pausado`: no se genera.
+- `003` está `pausado`: no se arma su tarjeta; `dist/003/` lleva solo la página "Página no disponible" (B42).
 - Se generan también `dist/index.html`, `dist/404.html`, `dist/robots.txt`, `dist/fonts/` y `dist/logos/`.
 - La consola muestra `✔` por negocio y `⚠` por cada problema. El resumen final cuenta páginas, pausadas y advertencias.
 
@@ -99,7 +99,7 @@ Reglas de seguridad que se deben mantener:
 | Columna | Regla en el código | Si está vacía o es inválida |
 |---|---|---|
 | `id` * | Se pasa a minúsculas. Patrón `^[a-z0-9][a-z0-9-]*$`. `logos` está reservado | Fila omitida. Si se repite, gana la primera |
-| `estado` * | `activo`, `activa` o `si` (normalizado, así que `Sí` también vale) | Cualquier otro valor pausa la página. El id sigue contando como usado |
+| `estado` * | `activo`, `activa` o `si` (normalizado, así que `Sí` también vale) | Cualquier otro valor pausa la página: en `/<id>/` (y en su alias, si nadie más lo usa) se publica "Página no disponible" (`paginaSimple()`, B42), porque si la carpeta quedara vacía Cloudflare seguiría mostrando la copia vieja de la tarjeta. El id sigue contando como usado |
 | `nombre` * | Texto libre | Fila omitida |
 | `slogan` | Texto bajo el nombre | No se muestra |
 | `color` | Hex de 6 dígitos, con o sin `#` | Usa `#1f6f5c` (con aviso si era inválido) |

@@ -97,7 +97,7 @@ Mira `ejemplo-negocios.csv`: tiene filas de ejemplo con todo esto.
 
 | Columna | Valores | Si lo dejas vacío |
 |---|---|---|
-| `estado` | `activo` (también `si` o `activa`). Cualquier otra cosa, por ejemplo `pausado`, oculta la página | La página se oculta |
+| `estado` | `activo` (también `si` o `activa`). Cualquier otra cosa, por ejemplo `pausado`, oculta la tarjeta: quien escanee el QR ve "Página no disponible" | La tarjeta se oculta |
 | `logo_fondo` | `blanco` (placa blanca), `oscuro` (placa oscura, para logos blancos) o `sin` (el logo va directo sobre el color) | Se elige solo (ver abajo) |
 | `logo_forma` | `circulo` (por defecto: el logo va en un sello redondo grande) o `cuadrado` (insignia con esquinas suaves). Usa `cuadrado` si el logo es un escudo o un cuadrado y en el círculo se ve pequeño | Círculo |
 | `orden_botones` | Nombres separados por coma: `catalogo`, `whatsapp`, `boton4` a `boton9`. La reseña siempre va arriba, no hace falta ponerla | `catalogo, whatsapp, boton4` y así hasta `boton9` |
@@ -469,7 +469,7 @@ Una tarjeta impresa no se corrige, **el enlace sí**. Por eso todo QR y NFC llev
 4. Abre `tudominio.co/004` en tu celular y **pruébalo antes de entregar**: reseña, catálogo, WhatsApp y los demás botones.
 5. Genera el QR de ese enlace.
 
-**Pausar un cliente que no pagó:** cambia `estado` a `pausado`. Para reactivarlo, vuelve a `activo`: el mismo QR y NFC vuelven a funcionar.
+**Pausar un cliente que no pagó:** cambia `estado` a `pausado`. Quien escanee su QR verá "Página no disponible", con el nombre del negocio, en vez de la tarjeta. Para reactivarlo, vuelve a `activo`: el mismo QR y NFC vuelven a funcionar.
 
 ---
 
