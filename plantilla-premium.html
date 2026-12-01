@@ -321,6 +321,22 @@
   .cu-casilla { display: flex; align-items: flex-start; margin: 16px 0 0; font-size: .85rem; line-height: 1.4; color: var(--texto); cursor: pointer; }
   .hoja .cu-casilla input { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0 10px 0 0; padding: 0; -webkit-appearance: checkbox; appearance: auto; accent-color: var(--oro); }
   .cu-casilla a { color: var(--oro); text-decoration: underline; }
+  /* ---------- Pagos (B40): datos para transferir con botón Copiar, en oro ---------- */
+  .pg-sub { margin: 0 0 14px; font-size: .92rem; line-height: 1.4; color: var(--suave); }
+  .pg-sub b { color: var(--texto); font-weight: 600; }
+  .pg-lista { margin: 0; padding: 0; list-style: none; border: 1px solid var(--linea); border-radius: 14px; background: var(--sup); }
+  .pg-fila { display: flex; align-items: center; padding: 12px 12px 12px 16px; }
+  .pg-fila + .pg-fila { border-top: 1px solid var(--linea); }
+  .pg-q { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+  .pg-medio, .pg-nota { font-size: .8rem; color: var(--suave); }
+  .pg-dato { font-size: 1.06rem; font-weight: 600; color: var(--texto); -webkit-user-select: all; user-select: all; overflow-wrap: anywhere; }
+  .pg-copiar { display: none; align-items: center; flex: none; min-height: 48px; margin-left: 10px; padding: 0 16px; border: 1px solid var(--oro); border-radius: 12px; background: transparent; color: var(--oro); font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .2s var(--entra), background-color .2s var(--entra); }
+  .js .pg-copiar { display: flex; }
+  .pg-copiar svg { width: 18px; height: 18px; margin-right: 6px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .pg-copiar:active { transform: scale(.96); transition-duration: .08s; }
+  .pg-copiar.ok { background: var(--oro); color: var(--negro); }
+  .pg-copiar:focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; }
+  .pg-comprobante { text-decoration: none; }
   /* ---------- Mis premios (B25): pieza bajo la reseña y hoja con la tarjeta de sellos, en oro ---------- */
   .mp {
     position: relative; display: flex; align-items: center; margin: 0 0 12px; padding: 12px 44px 12px 14px; min-height: 64px;
@@ -369,8 +385,8 @@
   @keyframes velo { from { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) {
     .cab, h2, .res, .tl, .res::after, .redes a, .res .est path, .wifi, .hoja-caja, .hoja-velo { animation: none; }
-    .res, .tl, .mp, .redes a, .wifi summary, .fl, .fm-chips span, .fm-enviar { transition: none; }
-    .fm-chips span:active, .fm-enviar:active, .mp:active { transform: none; }
+    .res, .tl, .mp, .redes a, .wifi summary, .fl, .fm-chips span, .fm-enviar, .pg-copiar { transition: none; }
+    .fm-chips span:active, .fm-enviar:active, .mp:active, .pg-copiar:active { transform: none; }
   }
 </style>
 </head>

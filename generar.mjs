@@ -1014,7 +1014,7 @@ async function aplicarVinculos(todas, iEncabezados, fuente) {
 }
 
 // ---------- Construcción de cada negocio ----------
-const ORDEN_DEFECTO = ['resenas', 'catalogo', 'whatsapp', ...BOTONES_EXTRA.map((n) => 'boton' + n), 'cumple'];
+const ORDEN_DEFECTO = ['resenas', 'pago', 'catalogo', 'whatsapp', ...BOTONES_EXTRA.map((n) => 'boton' + n), 'cumple'];
 const NOMBRES_CLAVE = {
   resenas: 'resenas',
   resena: 'resenas',
@@ -1025,6 +1025,9 @@ const NOMBRES_CLAVE = {
   wa: 'whatsapp',
   cumple: 'cumple',
   cumpleanos: 'cumple',
+  pago: 'pago',
+  pagos: 'pago',
+  pagar: 'pago',
   extra: 'boton4',
   extra1: 'boton4',
   extra2: 'boton5',
@@ -1042,7 +1045,7 @@ function ordenarBotones(texto, etiqueta) {
     if (/^wifi/.test(n)) {
       avisar(`${etiqueta}: el Wi-Fi siempre va después de los botones; no hace falta ponerlo en orden_botones.`);
     } else if (!clave) {
-      avisar(`${etiqueta}: "${parte}" no es un botón válido en orden_botones. Usa: catalogo, whatsapp, boton4 a boton${ULTIMO_BOTON_EXTRA} o cumple.`);
+      avisar(`${etiqueta}: "${parte}" no es un botón válido en orden_botones. Usa: pago, catalogo, whatsapp, boton4 a boton${ULTIMO_BOTON_EXTRA} o cumple.`);
     } else if (!pedidos.includes(clave)) pedidos.push(clave);
   }
   return [...pedidos, ...ORDEN_DEFECTO.filter((c) => !pedidos.includes(c))];
@@ -1233,6 +1236,18 @@ async function prepararNegocio(fila, num) {
     };
   }
 
+  // Pagos (B40): datos para transferir con botón Copiar. La tarjeta no cobra ni pide datos de tarjetas.
+  const pago = leerPago(g, etiqueta);
+  if (pago) {
+    disponibles.pago = {
+      icono: 'pago',
+      texto: texto('pago_texto', 'Pagar aquí'),
+      url: '#pagos',
+      hoja: true,
+      detalleDefecto: pago.resumen,
+    };
+  }
+
   // Subtítulo y etiqueta opcionales: botonN_detalle / botonN_etiqueta, detalle_catalogo / etiqueta_catalogo…
   for (const [clave, b] of Object.entries(disponibles)) {
     if (clave === 'resenas') continue;
@@ -1344,6 +1359,7 @@ async function prepararNegocio(fila, num) {
     contarDesde,
     premios,
     cumple,
+    pago,
     whatsapp: tel || '',
     estilo: estilo || 'mostrador',
   };
@@ -1499,6 +1515,114 @@ const POLITICA_URL = 'https://fides-link.com/privacidad';
 const TERMINOS_URL = 'https://fides-link.com/terminos';
 // B33: en todas las tarjetas, en letra pequeña al final, para que no compita con la reseña
 const LEGAL_HTML = `<p class="pie legal"><a href="${POLITICA_URL}" rel="noopener">Privacidad</a> · <a href="${TERMINOS_URL}" rel="noopener">Términos</a></p>`;
+// ---------- Pagos (B40) ----------
+// Columnas pago_*: llave Bre-B, Nequi, Daviplata y una cuenta de banco, con el titular. Se muestran en una hoja (#pagos)
+// con botón Copiar. Nada se cobra en la tarjeta: el cliente paga desde la app de su banco o billetera.
+const MAX_TITULAR_PAGO = 40;
+const MAX_LLAVE = 40;
+const MAX_BANCO = 30;
+function celularPago(valor) {
+  let d = (valor ?? '').replace(/\D/g, '');
+  if (d.length === 12 && d.startsWith('573')) d = d.slice(2);
+  return /^3\d{9}$/.test(d) ? d : null;
+}
+const celularVisible = (d) => `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}`;
+function leerPago(g, etiqueta) {
+  const medios = [];
+  const llave = g('pago_breb').replace(/\s+/g, '');
+  if (llave) {
+    if (llave.length > MAX_LLAVE) avisar(`${etiqueta}: la llave Bre-B de pago_breb tiene ${llave.length} letras; caben unas ${MAX_LLAVE}. Se omite.`);
+    else medios.push({ corto: 'Bre-B', nombre: 'Llave Bre-B', dato: llave, copiar: llave, nota: 'Desde cualquier banco o billetera' });
+  }
+  for (const [col, nombre] of [['pago_nequi', 'Nequi'], ['pago_daviplata', 'Daviplata']]) {
+    if (!g(col)) continue;
+    const d = celularPago(g(col));
+    if (!d) avisar(`${etiqueta}: "${g(col)}" en ${col} no parece un celular de 10 dígitos (ej. 3001234567). Se omite.`);
+    else medios.push({ corto: nombre, nombre, dato: celularVisible(d), copiar: d });
+  }
+  const banco = g('pago_banco');
+  const cuenta = g('pago_cuenta').replace(/[\s.-]/g, '');
+  if (banco || cuenta) {
+    if (!banco || !cuenta) avisar(`${etiqueta}: para la cuenta de banco se necesitan pago_banco (ej. Bancolombia ahorros) y pago_cuenta. Se omite.`);
+    else if (!/^\d{6,20}$/.test(cuenta)) avisar(`${etiqueta}: "${g('pago_cuenta')}" en pago_cuenta debe tener solo números (6 a 20). Se omite.`);
+    else {
+      if (banco.length > MAX_BANCO) avisar(`${etiqueta}: pago_banco tiene ${banco.length} letras; caben unas ${MAX_BANCO}. Acórtalo.`);
+      medios.push({ corto: 'Banco', nombre: banco, dato: cuenta, copiar: cuenta });
+    }
+  }
+  const titular = g('pago_titular');
+  const opcionales = ['pago_texto', 'detalle_pago', 'etiqueta_pago'].filter((c) => g(c));
+  if (!medios.length) {
+    if (titular || opcionales.length) avisar(`${etiqueta}: hay datos de pagos pero ningún medio válido (pago_breb, pago_nequi, pago_daviplata o pago_banco con pago_cuenta). No se muestra el botón.`);
+    return null;
+  }
+  if (titular.length > MAX_TITULAR_PAGO) avisar(`${etiqueta}: pago_titular tiene ${titular.length} letras; caben unas ${MAX_TITULAR_PAGO}. Acórtalo.`);
+  // Subtítulo automático con los medios que tiene, si cabe: "Bre-B · Nequi · Daviplata"
+  let resumen = '';
+  for (const m of medios) {
+    const siguiente = resumen ? `${resumen} · ${m.corto}` : m.corto;
+    if (siguiente.length > MAX_DETALLE) break;
+    resumen = siguiente;
+  }
+  return { titular, medios, resumen };
+}
+
+const COPIAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 5.5v-1a1 1 0 0 0-1-1h-10a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/></svg>';
+function htmlPagoHoja(n) {
+  const p = n.pago;
+  if (!p || !n.botones.some((b) => b.clave === 'pago')) return '';
+  const filas = p.medios
+    .map(
+      (m) =>
+        `<li class="pg-fila"><div class="pg-q"><span class="pg-medio">${esc(m.nombre)}</span><span class="pg-dato">${esc(m.dato)}</span>` +
+        (m.nota ? `<span class="pg-nota">${esc(m.nota)}</span>` : '') +
+        `</div><button class="pg-copiar" type="button" data-copiar="${esc(m.copiar)}" aria-label="Copiar ${esc(m.nombre)}">${COPIAR}<span aria-live="polite">Copiar</span></button></li>`
+    )
+    .join('');
+  const sub = (p.titular ? `A nombre de <b>${esc(p.titular)}</b>. ` : '') + 'Copia el dato y paga desde tu app.';
+  // El comprobante va al mismo WhatsApp del negocio; sin número, no hay botón
+  const comprobante = n.whatsapp
+    ? `<a class="fm-enviar pg-comprobante" href="https://wa.me/${n.whatsapp}?text=${encodeURIComponent('Hola, te envío el comprobante de pago.')}" target="_blank" rel="noopener">${svgIcono('whatsapp')}Enviar comprobante</a>`
+    : '';
+  return (
+    `<div class="hoja hoja-pago" id="pagos" role="dialog" aria-modal="true" aria-labelledby="pagos-t">` +
+    `<a class="hoja-velo" href="#" tabindex="-1" aria-hidden="true"></a>` +
+    `<div class="hoja-caja" tabindex="-1">` +
+    `<a class="hoja-x" href="#" aria-label="Cerrar">${X_CERRAR}</a>` +
+    `<h2 class="hoja-tit" id="pagos-t">Pagar a ${esc(n.nombre)}</h2>` +
+    `<p class="pg-sub">${sub}</p>` +
+    `<ul class="pg-lista">${filas}</ul>` +
+    comprobante +
+    `<p class="fm-priv">${esc(n.nombre)} nunca te pedirá claves ni códigos.</p>` +
+    `</div></div>`
+  );
+}
+
+// Copiar el dato con un toque. Sin JavaScript los botones no se ven y el dato se selecciona completo al tocarlo.
+const SCRIPT_PAGOS = `<script>
+(function () {
+  var botones = document.querySelectorAll('[data-copiar]');
+  function listo(b) {
+    var t = b.querySelector('span');
+    b.className = 'pg-copiar ok';
+    t.textContent = 'Copiado';
+    setTimeout(function () { b.className = 'pg-copiar'; t.textContent = 'Copiar'; }, 2000);
+  }
+  function respaldo(b, v) {
+    var a = document.createElement('textarea');
+    a.value = v; a.setAttribute('readonly', ''); a.style.position = 'absolute'; a.style.left = '-9999px';
+    document.body.appendChild(a); a.select();
+    try { if (document.execCommand('copy')) listo(b); } catch (e) {}
+    document.body.removeChild(a);
+  }
+  for (var i = 0; i < botones.length; i++) botones[i].addEventListener('click', function () {
+    var b = this, v = b.getAttribute('data-copiar');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(function () { listo(b); }, function () { respaldo(b, v); });
+    else respaldo(b, v);
+  });
+})();
+</script>`;
+
 // El mismo texto lo arma servidor/cumple.js y lo guarda junto a cada inscripción
 const textoAutorizacion = (nombre) =>
   `Autorizo a ${nombre} a guardar mi nombre, celular y mes de cumpleaños para darme este beneficio y saludarme en mi mes, según la política de privacidad.`;
@@ -1861,8 +1985,9 @@ function htmlFormularios(n) {
   const hojas = n.botones.filter((b) => b.formulario).map(htmlFormulario);
   if (n.premios) hojas.push(htmlPremiosHoja(n));
   if (n.cumple) hojas.push(htmlCumpleHoja(n));
+  if (n.pago) hojas.push(htmlPagoHoja(n));
   if (!hojas.length) return '';
-  return hojas.join('\n') + '\n' + SCRIPT_FORMULARIO + (n.premios ? '\n' + SCRIPT_PREMIOS : '');
+  return hojas.join('\n') + '\n' + SCRIPT_FORMULARIO + (n.premios ? '\n' + SCRIPT_PREMIOS : '') + (n.pago ? '\n' + SCRIPT_PAGOS : '');
 }
 
 function htmlRedes(redes, id) {

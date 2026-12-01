@@ -356,6 +356,22 @@
   .hoja .cu-casilla input { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0 10px 0 0; padding: 0; border-radius: 6px; -webkit-appearance: checkbox; appearance: auto; accent-color: var(--marca); }
   .cu-casilla a { color: inherit; font-weight: 700; text-decoration: underline; }
   .cu-enviar { background: var(--marca); color: var(--sobre); }
+  /* ---------- Pagos (B40): datos para transferir con botón Copiar ---------- */
+  .pg-sub { margin: 0 0 14px; font-size: .94rem; line-height: 1.4; color: var(--gris); }
+  .pg-sub b { color: var(--tinta); }
+  .pg-lista { margin: 0; padding: 0; list-style: none; border-radius: 16px; box-shadow: 0 0 0 1px var(--regla); }
+  .pg-fila { display: flex; align-items: center; padding: 12px 12px 12px 16px; }
+  .pg-fila + .pg-fila { border-top: 1px solid var(--regla); }
+  .pg-q { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+  .pg-medio, .pg-nota { font-size: .82rem; color: var(--gris); }
+  .pg-dato { font-size: 1.08rem; font-weight: 700; color: var(--tinta); -webkit-user-select: all; user-select: all; overflow-wrap: anywhere; }
+  .pg-copiar { display: none; align-items: center; flex: none; min-height: 48px; margin-left: 10px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--tinte); color: var(--icono); font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .2s var(--entra), background-color .2s var(--entra); }
+  .js .pg-copiar { display: flex; }
+  .pg-copiar svg { width: 18px; height: 18px; margin-right: 6px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .pg-copiar:active { transform: scale(.96); transition-duration: .08s; }
+  .pg-copiar.ok { background: var(--icono); color: #fff; }
+  .pg-copiar:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
+  .pg-comprobante { text-decoration: none; }
   /* ---------- Mis premios (B25): pieza bajo la reseña y hoja con la tarjeta de sellos ---------- */
   .mp {
     position: relative; display: flex; align-items: center; margin: 0 0 12px; padding: 10px 44px 10px 10px; min-height: 64px;
@@ -429,8 +445,8 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .res, .res .est path, .res .cta::after, .wf-panel, .hoja-caja, .hoja-velo { animation: none; }
-    .fm-chips span, .fm-enviar { transition: none; }
-    .fm-chips span:active, .fm-enviar:active { transform: none; }
+    .fm-chips span, .fm-enviar, .pg-copiar { transition: none; }
+    .fm-chips span:active, .fm-enviar:active, .pg-copiar:active { transform: none; }
     .mp, .mp .ic, .mp::after { transition: none; }
     .mp:hover, .mp:active { transform: none; }
     .mp:hover::after, .mp:active::after { transform: rotate(45deg); }

@@ -66,6 +66,11 @@ Pestaña **Negocios**, fila 1 con estos encabezados (el orden no importa; solo a
 | `texto_catalogo` | Nombre del botón. Vacío = "Ver catálogo" | No |
 | `whatsapp` | Número, ej. `300 123 4567` | Recomendada |
 | `mensaje_whatsapp` | Mensaje que aparece escrito al abrir el chat | No |
+| `pago_titular` | A nombre de quién están las cuentas (ej. `Estilo Norte SAS`) | No |
+| `pago_breb` | Llave Bre-B: celular, cédula, correo o `@alias` | No |
+| `pago_nequi`, `pago_daviplata` | Número de celular de Nequi o Daviplata (ej. `3001234567`) | No |
+| `pago_banco`, `pago_cuenta` | Banco y tipo (ej. `Bancolombia ahorros`) y el número de la cuenta. Van juntos | No |
+| `pago_texto`, `detalle_pago`, `etiqueta_pago` | Texto, subtítulo y etiqueta del botón de pagos (tienen lista desplegable) | No |
 | `texto_whatsapp` | Nombre del botón. Vacío = "Escríbenos" | No |
 | `boton4_url`, `boton4_texto`, `boton4_icono` | Un botón extra: una página, un teléfono para llamar o un correo (ver "Llamar y correo") | No |
 | `boton5_…` a `boton9_…` | Más botones extra, con las mismas tres columnas. Crea solo las columnas que vayas a usar. El máximo es `boton9` | No |
@@ -100,7 +105,7 @@ Mira `ejemplo-negocios.csv`: tiene filas de ejemplo con todo esto.
 | `estado` | `activo` (también `si` o `activa`). Cualquier otra cosa, por ejemplo `pausado`, oculta la tarjeta: quien escanee el QR ve "Página no disponible" | La tarjeta se oculta |
 | `logo_fondo` | `blanco` (placa blanca), `oscuro` (placa oscura, para logos blancos) o `sin` (el logo va directo sobre el color) | Se elige solo (ver abajo) |
 | `logo_forma` | `circulo` (por defecto: el logo va en un sello redondo grande) o `cuadrado` (insignia con esquinas suaves). Usa `cuadrado` si el logo es un escudo o un cuadrado y en el círculo se ve pequeño | Círculo |
-| `orden_botones` | Nombres separados por coma: `catalogo`, `whatsapp`, `boton4` a `boton9`. La reseña siempre va arriba, no hace falta ponerla | `catalogo, whatsapp, boton4` y así hasta `boton9` |
+| `orden_botones` | Nombres separados por coma: `pago`, `catalogo`, `whatsapp`, `boton4` a `boton9`, `cumple`. La reseña siempre va arriba, no hace falta ponerla | `catalogo, whatsapp, boton4` y así hasta `boton9` |
 | `boton4_icono` a `boton9_icono` | Los de la lista de la hoja (`maps`, `menu`, `reservas`, `horario`, `iglesia`, `personas`, `boda`, `salud`, `casa`, `documento`, `tijeras`, `info`, `regalo`, `cumpleanos`, `premio`, `vip`, `sellos`, `descuento`, `cafe`, `corazon`, `compartir`, `mascotas`…) o una palabra en español que el robot entienda | Se elige solo según el enlace |
 
 Consejo: en `estado` y `logo_fondo` pon una lista desplegable en **Datos → Validación de datos**, así no te equivocas al escribir.
@@ -402,6 +407,16 @@ Si falta `premio_meta` o `clave_caja`, o el número no está entre 3 y 12, el ro
 El cliente también puede guardarse solo el enlace: en **Mis premios** está el botón **Guardar mi código en WhatsApp**, que abre WhatsApp para que el cliente se mande a sí mismo (su chat «Tú») un enlace que recupera su tarjeta.
 
 Es un sello por código al día. Diez claves equivocadas seguidas bloquean ese celular una hora. Si el negocio tiene `clave_panel`, su panel muestra un bloque **Mis premios** con los sellos del mes, los clientes nuevos, las tarjetas llenas y los obsequios entregados. Si la clave se filtra, cámbiala en la hoja y publica: el enlace viejo deja de funcionar y los sellos no se pierden. El botón va debajo de la reseña. El premio nunca depende de dejar una reseña (regla de Google).
+
+**Pagos: que te paguen sin efectivo.** Con llenar un solo medio aparece el botón **Pagar aquí**, primero y a todo el ancho, en el color del negocio. Abre una ventana con los datos del negocio y un botón **Copiar** en cada uno: el cliente copia el dato, abre su app (Nequi, Daviplata o su banco) y paga. Abajo está **Enviar comprobante**, que abre WhatsApp con el negocio (usa el número de la columna `whatsapp`). La tarjeta no cobra ni pide datos de tarjetas: el pago siempre se hace en la app del cliente.
+
+- **Llave Bre-B** (`pago_breb`) va primero, porque sirve desde cualquier banco o billetera.
+- **Nequi y Daviplata**: el celular de 10 dígitos. Si el número no es válido, el robot avisa con ⚠ y no lo muestra.
+- **Cuenta de banco**: `pago_banco` (ej. `Bancolombia ahorros`) y `pago_cuenta` (solo números). Si falta uno de los dos, se omite.
+- **Titular** (`pago_titular`): sale arriba ("A nombre de…") y le da confianza al cliente.
+- Debajo del botón sale solo la lista de medios ("Bre-B · Nequi · Daviplata"); para cambiarla usa `detalle_pago`.
+- El QR de Nequi del mostrador sigue sirviendo para quien está en el local; la tarjeta es para quien paga desde otro lado.
+- Para moverlo de primer lugar, escribe otro orden en `orden_botones` (por ejemplo `catalogo, whatsapp, pago`).
 
 **Cumpleaños: regalo en el mes del cliente.** Un botón **Tu cumpleaños** abre una ventana con el regalo en grande. El cliente escribe su nombre, su celular y el **mes** (nunca la fecha completa) y marca la casilla de autorización, que enlaza a la política de privacidad. Al tocar **Inscribirme** ve "¡Listo!" con el regalo y el mes. Funciona aunque el celular no tenga JavaScript. Antes de activarlo en un cliente real: la política de privacidad debe hablar del cumpleaños (B34) y la regla de límite de Cloudflare debe incluir `/cumple/*` (S3, abajo). Columnas:
 

@@ -11,7 +11,6 @@ Las tareas **S** salen de la auditoría de seguridad de Cloudflare y las **W**, 
 | # | Tarea | Quién | Estado |
 |---|---|---|---|
 | B39 | **Formulario en la hoja** (Apps Script, decidido el 30 nov 2026): menú **Tarjetas → Nuevo negocio / Editar negocio**, ventana con 5 secciones (datos básicos, botones, contenido, fidelización, revisar y publicar), "Guardar borrador" y "Guardar y generar página" con el token de S2. Escribe en las mismas columnas por su encabezado, así que `generar.mjs` no cambia. Solo lo usa Eduardo. | Claude | Pendiente (sprint 2) |
-| B40 | **Botón de pagos:** columnas nuevas para los medios de pago del negocio; acción principal del mosaico, a ancho completo y en el color del negocio (muestra A, elegida el 30 nov 2026). La tarjeta no cobra ni pide datos de tarjetas. | Claude | Pendiente: falta definir qué abre |
 | B41 | **WhatsApp flotante:** el botón de WhatsApp sale del mosaico y queda como círculo verde fijo abajo a la derecha, en las dos plantillas. | Claude | Pendiente (sprint 2) |
 | B05 | Primera tarjeta de un cliente real de un nicho elegido, con su `clave_panel`. | Eduardo | Pendiente |
 | B06 | Quitar la etiqueta "Pronto" del panel en la landing, porque ya está en línea. Se hace en la carpeta `sitio-web`. | Claude | Pendiente |
@@ -94,6 +93,7 @@ Lo que se termine en cada sprint baja aquí, con la fecha.
 
 | # | Tarea | Fecha |
 |---|---|---|
+| B40 | Botón de pagos: columnas `pago_*` en la hoja (con listas en las opcionales), acción principal "Pagar aquí" y hoja `#pagos` con Bre-B, Nequi, Daviplata y banco, botón Copiar, titular y "Enviar comprobante"; en Mostrador y Premium | 1 dic 2026 |
 | B42 | Negocio pausado: el robot publica "Página no disponible" con su nombre en `/<id>/` y en su alias, que reemplaza la copia vieja que Cloudflare seguía mostrando (pasó con 012) | 1 dic 2026 |
 | S4 | Revisión de la hoja: solo Eduardo la edita; sigue compartida por enlace (eso queda en S11). Cerrada a pedido de Eduardo | 30 nov 2026 |
 | B02–B04 | Pruebas en celular real del formulario, la vista previa al compartir y el hablador con QR y NFC. Cerradas a pedido de Eduardo | 30 nov 2026 |
