@@ -10,7 +10,6 @@ Las tareas **S** salen de la auditoría de seguridad de Cloudflare y las **W**, 
 
 | # | Tarea | Quién | Estado |
 |---|---|---|---|
-| B39 | **Formulario en la hoja** (Apps Script, decidido el 30 nov 2026): menú **Tarjetas → Nuevo negocio / Editar negocio**, ventana con 5 secciones (datos básicos, botones, contenido, fidelización, revisar y publicar), "Guardar borrador" y "Guardar y generar página" con el token de S2. Escribe en las mismas columnas por su encabezado, así que `generar.mjs` no cambia. Solo lo usa Eduardo. | Claude + Eduardo | Hecho en código (1 dic 2026): `apps-script/tarjetas.gs` y `Formulario.html`. Falta instalarlo en la hoja y probarlo |
 | B05 | Primera tarjeta de un cliente real de un nicho elegido, con su `clave_panel`. | Eduardo | Pendiente |
 | B06 | Quitar la etiqueta "Pronto" del panel en la landing, porque ya está en línea. Se hace en la carpeta `sitio-web`. | Claude | Pendiente |
 | B26 | En las visitas de venta, preguntar si pagarían por un programa de premios por visita o por compra en el celular, y anotar las respuestas en `marketing/prospectos/`. Decide si B25 sube de prioridad. | Eduardo | Pendiente |
@@ -92,6 +91,7 @@ Lo que se termine en cada sprint baja aquí, con la fecha.
 
 | # | Tarea | Fecha |
 |---|---|---|
+| B39 | Formulario en la hoja: menú **Tarjetas → Nuevo negocio / Editar negocio / Publicar cambios ahora**, ventana de 5 secciones con listas desplegables, escribe por encabezado sin pisar fórmulas y publica con el token de S2 | 30 nov 2026 |
 | B41 | WhatsApp flotante: círculo fijo abajo a la derecha, fuera del mosaico, en Mostrador (verde) y Premium (dorado); sigue contando toques por `/ir/` | 1 dic 2026 |
 | B40 | Botón de pagos: columnas `pago_*` en la hoja (con listas en las opcionales), acción principal "Pagar aquí" y hoja `#pagos` con Bre-B, Nequi, Daviplata y banco, botón Copiar, titular y "Enviar comprobante"; en Mostrador y Premium | 1 dic 2026 |
 | B42 | Negocio pausado: el robot publica "Página no disponible" con su nombre en `/<id>/` y en su alias, que reemplaza la copia vieja que Cloudflare seguía mostrando (pasó con 012) | 1 dic 2026 |
