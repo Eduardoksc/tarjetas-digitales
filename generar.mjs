@@ -1155,6 +1155,9 @@ async function prepararNegocio(fila, num) {
       texto: texto('texto_whatsapp', 'Escríbenos'),
       url: `https://wa.me/${tel}?text=${encodeURIComponent(msg)}`,
     };
+    // B41: WhatsApp es un botón flotante (un círculo), así que no tiene dónde mostrar subtítulo ni etiqueta
+    const sobran = ['detalle_whatsapp', 'etiqueta_whatsapp'].filter((c) => g(c));
+    if (sobran.length) avisar(`${etiqueta}: ${sobran.join(' y ')} ya no se muestra${sobran.length > 1 ? 'n' : ''}, porque WhatsApp ahora es un botón flotante. Puedes vaciar esa celda.`);
   }
 
   // Una columna fuera del rango se ignoraría sin que nadie lo note
@@ -1681,6 +1684,14 @@ function enlace(id, clave, url) {
   return contadorListo() && /^https:\/\//.test(url) ? `${CONTADOR_URL}/ir/${id}/${clave}` : url;
 }
 
+// WhatsApp va flotante (B41): fijo abajo a la derecha, fuera del mosaico. Pasa por el contador como los demás.
+const mosaico = (n) => n.botones.filter((b) => b.clave !== 'whatsapp');
+function htmlWhatsappFlotante(n) {
+  const b = n.botones.find((x) => x.clave === 'whatsapp');
+  if (!b) return '';
+  return `<a class="wa-flota" href="${esc(enlace(n.id, b.clave, b.url))}" rel="noopener" aria-label="${esc(b.texto)} por WhatsApp" title="${esc(b.texto)}">${svgIcono('whatsapp')}</a>`;
+}
+
 function htmlBotones(botones, id) {
   return botones
     .map(
@@ -2067,8 +2078,10 @@ function htmlPagina(plantilla, n) {
     .replaceAll('{{TITULAR}}', esc(n.titular))
     .replaceAll('{{RESENA_HTML}}', htmlResena(n))
     .replaceAll('{{PREMIOS_HTML}}', htmlPremiosPieza(n))
-    .replaceAll('{{N_BOTONES}}', String(n.botones.length))
-    .replaceAll('{{BOTONES}}', htmlBotones(n.botones, n.id))
+    .replaceAll('{{N_BOTONES}}', String(mosaico(n).length))
+    .replaceAll('{{BOTONES}}', htmlBotones(mosaico(n), n.id))
+    .replaceAll('{{WA_FLOTANTE_HTML}}', htmlWhatsappFlotante(n))
+    .replaceAll('{{BASE_CLASE}}', n.whatsapp && n.botones.some((b) => b.clave === 'whatsapp') ? ' con-wa' : '')
     .replaceAll('{{REDES_HTML}}', htmlRedes(n.redes, n.id))
     .replaceAll('{{PIE_HTML}}', pie + LEGAL_HTML)
     .replaceAll('{{LIENZO_CLASE}}', n.lienzo ? `lz lz-${n.lienzo}` : '')

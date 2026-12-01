@@ -13,7 +13,7 @@ Un sprint es una vuelta corta (una semana) que termina con algo que ya se puede 
 | B42 | Página "no disponible" para los negocios pausados (hoy Cloudflare sigue mostrando la copia vieja) | Claude | **Hecho** (1 dic 2026) |
 | B39 | Formulario en la hoja (5 secciones) con "Guardar borrador" y "Guardar y generar página" | Claude | Pendiente |
 | B40 | Botón de pagos (muestra A: acción principal del mosaico) | Claude | **Hecho** (1 dic 2026) |
-| B41 | WhatsApp flotante, fuera del mosaico | Claude | Pendiente |
+| B41 | WhatsApp flotante, fuera del mosaico | Claude | **Hecho** (1 dic 2026) |
 
 **Cómo se prueba al final:**
 - Crear un negocio de prueba desde **Tarjetas → Nuevo negocio**, con botones, pagos y premios, y publicarlo con "Guardar y generar página".

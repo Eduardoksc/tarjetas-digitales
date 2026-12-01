@@ -356,6 +356,17 @@
   .hoja .cu-casilla input { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0 10px 0 0; padding: 0; border-radius: 6px; -webkit-appearance: checkbox; appearance: auto; accent-color: var(--marca); }
   .cu-casilla a { color: inherit; font-weight: 700; text-decoration: underline; }
   .cu-enviar { background: var(--marca); color: var(--sobre); }
+  /* ---------- WhatsApp flotante (B41): círculo verde fijo abajo a la derecha ---------- */
+  .wa-flota {
+    position: fixed; right: 16px; right: max(16px, env(safe-area-inset-right)); bottom: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 5;
+    display: flex; align-items: center; justify-content: center; width: 58px; height: 58px; border-radius: 50%;
+    background: #25d366; color: #0b3d1f; box-shadow: 0 10px 22px -8px rgba(12, 10, 9, .45); -webkit-tap-highlight-color: transparent;
+    transition: transform .2s var(--entra);
+  }
+  .wa-flota svg { width: 30px; height: 30px; fill: currentColor; }
+  .wa-flota:active { transform: scale(.94); transition-duration: .08s; }
+  .wa-flota:focus-visible { outline: 2px solid var(--tinta); outline-offset: 3px; }
+  .base.con-wa { padding-bottom: 90px; padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
   /* ---------- Pagos (B40): datos para transferir con botón Copiar ---------- */
   .pg-sub { margin: 0 0 14px; font-size: .94rem; line-height: 1.4; color: var(--gris); }
   .pg-sub b { color: var(--tinta); }
@@ -432,6 +443,7 @@
 
   /* Hover solo con mouse: en celular se queda "pegado". Las estrellas no se llenan nunca. */
   @media (hover: hover) and (pointer: fine) {
+    .wa-flota:hover { transform: translateY(-2px); }
     .res:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px var(--regla), 0 4px 10px -1px var(--sombra-cerca), 0 34px 52px -18px var(--sombra-lejos); }
     .res:hover .fl { transform: translateX(4px); }
     .tl:hover, .wifi summary:hover { transform: translateY(-2px); }
@@ -445,8 +457,8 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .res, .res .est path, .res .cta::after, .wf-panel, .hoja-caja, .hoja-velo { animation: none; }
-    .fm-chips span, .fm-enviar, .pg-copiar { transition: none; }
-    .fm-chips span:active, .fm-enviar:active, .pg-copiar:active { transform: none; }
+    .fm-chips span, .fm-enviar, .pg-copiar, .wa-flota { transition: none; }
+    .fm-chips span:active, .fm-enviar:active, .pg-copiar:active, .wa-flota:active, .wa-flota:hover { transform: none; }
     .mp, .mp .ic, .mp::after { transition: none; }
     .mp:hover, .mp:active { transform: none; }
     .mp:hover::after, .mp:active::after { transform: rotate(45deg); }
@@ -474,8 +486,9 @@
       {{BOTONES}}
     </nav>
     {{WIFI_HTML}}
-    <footer class="base">{{REDES_HTML}}{{PIE_HTML}}</footer>
+    <footer class="base{{BASE_CLASE}}">{{REDES_HTML}}{{PIE_HTML}}</footer>
   </main>
+  {{WA_FLOTANTE_HTML}}
   {{FORMULARIOS_HTML}}
 </body>
 </html>

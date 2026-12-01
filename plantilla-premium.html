@@ -248,6 +248,7 @@
   @keyframes invita { 50% { fill: var(--negro); } }
 
   @media (hover: hover) and (pointer: fine) {
+    .wa-flota:hover { transform: translateY(-2px); }
     .res:hover { filter: brightness(1.04); }
     .res:hover .fl { transform: translateX(4px); }
     .tl:hover, .mp:hover { border-color: rgba(234, 202, 166, .6); }
@@ -321,6 +322,17 @@
   .cu-casilla { display: flex; align-items: flex-start; margin: 16px 0 0; font-size: .85rem; line-height: 1.4; color: var(--texto); cursor: pointer; }
   .hoja .cu-casilla input { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0 10px 0 0; padding: 0; -webkit-appearance: checkbox; appearance: auto; accent-color: var(--oro); }
   .cu-casilla a { color: var(--oro); text-decoration: underline; }
+  /* ---------- WhatsApp flotante (B41): círculo satinado con filo y glifo dorados ---------- */
+  .wa-flota {
+    position: fixed; right: 16px; right: max(16px, env(safe-area-inset-right)); bottom: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 5;
+    display: flex; align-items: center; justify-content: center; width: 58px; height: 58px; border-radius: 50%;
+    border: 1px solid var(--oro); background: var(--sup); color: var(--oro); box-shadow: 0 12px 26px -10px rgba(0, 0, 0, .8); -webkit-tap-highlight-color: transparent;
+    transition: transform .22s var(--entra);
+  }
+  .wa-flota svg { width: 28px; height: 28px; fill: currentColor; }
+  .wa-flota:active { transform: scale(.94); transition-duration: .08s; }
+  .wa-flota:focus-visible { outline: 2px solid var(--oro); outline-offset: 3px; }
+  .base.con-wa { padding-bottom: 90px; padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
   /* ---------- Pagos (B40): datos para transferir con botón Copiar, en oro ---------- */
   .pg-sub { margin: 0 0 14px; font-size: .92rem; line-height: 1.4; color: var(--suave); }
   .pg-sub b { color: var(--texto); font-weight: 600; }
@@ -385,8 +397,8 @@
   @keyframes velo { from { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) {
     .cab, h2, .res, .tl, .res::after, .redes a, .res .est path, .wifi, .hoja-caja, .hoja-velo { animation: none; }
-    .res, .tl, .mp, .redes a, .wifi summary, .fl, .fm-chips span, .fm-enviar, .pg-copiar { transition: none; }
-    .fm-chips span:active, .fm-enviar:active, .mp:active, .pg-copiar:active { transform: none; }
+    .res, .tl, .mp, .redes a, .wifi summary, .fl, .fm-chips span, .fm-enviar, .pg-copiar, .wa-flota { transition: none; }
+    .fm-chips span:active, .fm-enviar:active, .mp:active, .pg-copiar:active, .wa-flota:active, .wa-flota:hover { transform: none; }
   }
 </style>
 </head>
@@ -407,8 +419,9 @@
       {{BOTONES}}
     </nav>
     {{WIFI_HTML}}
-    <footer class="base">{{REDES_HTML}}{{PIE_HTML}}</footer>
+    <footer class="base{{BASE_CLASE}}">{{REDES_HTML}}{{PIE_HTML}}</footer>
   </main>
+  {{WA_FLOTANTE_HTML}}
   {{FORMULARIOS_HTML}}
 </body>
 </html>

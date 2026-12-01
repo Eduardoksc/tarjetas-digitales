@@ -17,7 +17,7 @@ Hoja de Google  ──(robot de GitHub)──►  Una página por negocio  ─�
 4. **Wi-Fi gratis** (columnas `wifi_red` y `wifi_clave`): un botón que muestra la red y la clave al tocarlo.
 5. **Íconos que corresponden a cada botón:** bolsa para pedidos, tienda para sedes, cubiertos para el menú, calendario para citas, y "Pide en Rappi" automático con un enlace de Rappi.
 6. **La reseña es un tiquete con cinco estrellas vacías y un botón "Calificar en Google →".** Una ola breve ilumina las estrellas, pero **no se muestran llenas**, para no presionar al cliente a poner cinco. Todo el tiquete lleva a la reseña de Google, donde el cliente elige su calificación.
-7. **Acciones en mosaico** (menú, WhatsApp, pedidos…). La primera de la lista va a todo el ancho, en el color de la marca: pon primero la más importante con `orden_botones`. Las demás van en dos columnas, con el ícono arriba y el texto abajo. Si una queda sola, ocupa todo el ancho. Al tocar un botón, se hunde y su ícono se llena, para que el cliente sepa que funcionó. En Premium son botones cuadrados con filo dorado.
+7. **Acciones en mosaico** (pagos, menú, pedidos…). WhatsApp no va en el mosaico: es un círculo verde que flota abajo a la derecha y siempre está a la mano. La primera de la lista va a todo el ancho, en el color de la marca: pon primero la más importante con `orden_botones`. Las demás van en dos columnas, con el ícono arriba y el texto abajo. Si una queda sola, ocupa todo el ancho. Al tocar un botón, se hunde y su ícono se llena, para que el cliente sepa que funcionó. En Premium son botones cuadrados con filo dorado.
 8. **Formulario a WhatsApp** (en un botón extra): el cliente elige el motivo con un toque, escribe su nombre y la fecha, y te llega a WhatsApp un mensaje ordenado. Ver "Formulario a WhatsApp" en la sección de botones.
 9. **Subtítulo, etiqueta y lienzo** (opcionales), y **contador de visitas y toques** (ver PASO 4): una línea corta bajo el texto de cada botón ("Elige el día y la hora"), una etiqueta como "Nuevo" y un fondo suave que se queda quieto al bajar (`lienzo`: formas, puntos o arcos). Ver la sección de botones y la de colores.
 10. **Redes sociales en círculos** al final de la página: Instagram, Facebook, TikTok, YouTube, X y Telegram.
@@ -71,7 +71,7 @@ Pestaña **Negocios**, fila 1 con estos encabezados (el orden no importa; solo a
 | `pago_nequi`, `pago_daviplata` | Número de celular de Nequi o Daviplata (ej. `3001234567`) | No |
 | `pago_banco`, `pago_cuenta` | Banco y tipo (ej. `Bancolombia ahorros`) y el número de la cuenta. Van juntos | No |
 | `pago_texto`, `detalle_pago`, `etiqueta_pago` | Texto, subtítulo y etiqueta del botón de pagos (tienen lista desplegable) | No |
-| `texto_whatsapp` | Nombre del botón. Vacío = "Escríbenos" | No |
+| `texto_whatsapp` | Nombre del botón para lectores de pantalla (el botón flotante solo muestra el ícono). Vacío = "Escríbenos" | No |
 | `boton4_url`, `boton4_texto`, `boton4_icono` | Un botón extra: una página, un teléfono para llamar o un correo (ver "Llamar y correo") | No |
 | `boton5_…` a `boton9_…` | Más botones extra, con las mismas tres columnas. Crea solo las columnas que vayas a usar. El máximo es `boton9` | No |
 | `orden_botones` | El orden de los botones cuadrados | No |
@@ -250,7 +250,6 @@ Ideas por negocio: parroquia (intención de misa, bautizo, matrimonio, partida d
 | Botón | Subtítulo | Etiqueta |
 |---|---|---|
 | Catálogo | `detalle_catalogo` | `etiqueta_catalogo` |
-| WhatsApp | `detalle_whatsapp` | `etiqueta_whatsapp` |
 | Botón 4 a 9 | `boton4_detalle` … `boton9_detalle` | `boton4_etiqueta` … `boton9_etiqueta` |
 
 Ejemplo: `boton4_texto` = `Agenda tu cita`, `boton4_detalle` = `Elige el día y la hora`, `boton4_etiqueta` = `Nuevo`. El subtítulo cabe en unas 30 letras y la etiqueta en unas 10; si te pasas, el robot avisa con un ⚠. Úsalos con medida: si todos los botones tienen etiqueta, ninguna resalta.
