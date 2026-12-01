@@ -1,0 +1,250 @@
+/**
+ * Menú "Tarjetas" de la hoja (B39, 1 dic 2026):
+ *   - Nuevo negocio / Editar negocio: abre el formulario (archivo HTML "Formulario").
+ *   - Publicar cambios ahora: le pide a GitHub que corra el robot ya.
+ *
+ * Este código NO está en el camino del cliente final: solo lo usas tú al editar.
+ *
+ * Instalación (ver GUIA_PASO_A_PASO.md, "Formulario de la hoja"):
+ *  1. En tu hoja: Extensiones → Apps Script.
+ *  2. En el archivo Código.gs, borra todo y pega este código.
+ *  3. Botón "+" → HTML → nómbralo exactamente Formulario y pega apps-script/Formulario.html.
+ *  4. Guarda y recarga la hoja.
+ *
+ * El token (propiedad GITHUB_TOKEN) solo necesita "Actions: Read and write" en este repositorio (S2).
+ * El formulario escribe en la pestaña Negocios buscando cada columna por su encabezado, así que el orden
+ * de las columnas no importa. Nunca toca las columnas con fórmula (enlace_panel, enlace_caja).
+ */
+
+const GITHUB_USUARIO = 'Eduardoksc';
+const GITHUB_REPO = 'tarjetas-digitales';
+const ROBOT = 'publicar.yml'; // archivo del robot en .github/workflows/
+const RAMA = 'main';
+const PESTANA = 'Negocios';
+const SITIO = 'https://t.fides-link.com';
+const RESERVADOS = ['logos', 'fonts', 'ir', 'panel', 'caja', 'premios', 'cumple'];
+
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu('Tarjetas')
+    .addItem('Nuevo negocio', 'nuevoNegocio')
+    .addItem('Editar negocio', 'editarNegocio')
+    .addSeparator()
+    .addItem('Publicar cambios ahora', 'publicarAhora')
+    .addToUi();
+}
+
+function nuevoNegocio() {
+  abrirFormulario('');
+}
+
+// Abre el negocio de la fila donde está el cursor; si no hay, el formulario deja elegirlo
+function editarNegocio() {
+  const hoja = hojaNegocios();
+  const fila = hoja.getActiveRange() ? hoja.getActiveRange().getRow() : 0;
+  let id = '';
+  if (fila > 1) {
+    const col = encabezados(hoja).indexOf('id');
+    if (col >= 0) id = String(hoja.getRange(fila, col + 1).getDisplayValue()).trim().toLowerCase();
+  }
+  abrirFormulario(id || '?');
+}
+
+function abrirFormulario(id) {
+  const plantilla = HtmlService.createTemplateFromFile('Formulario');
+  plantilla.idInicial = id;
+  const html = plantilla.evaluate().setWidth(920).setHeight(700);
+  SpreadsheetApp.getUi().showModalDialog(html, id === '' ? 'Nuevo negocio' : 'Editar negocio');
+}
+
+// ---------- Lectura ----------
+
+function hojaNegocios() {
+  const hoja = SpreadsheetApp.getActive().getSheetByName(PESTANA);
+  if (!hoja) throw new Error('No encuentro la pestaña "' + PESTANA + '".');
+  return hoja;
+}
+
+// Igual que normalizar() de generar.mjs: minúsculas, sin tildes, lo demás pasa a "_"
+function normalizar(t) {
+  return String(t || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+function encabezados(hoja) {
+  return hoja.getRange(1, 1, 1, hoja.getLastColumn()).getDisplayValues()[0].map(normalizar);
+}
+
+// Todo lo que necesita el formulario al abrirse
+function cargarFormulario(id) {
+  const hoja = hojaNegocios();
+  const cab = encabezados(hoja);
+  const ultima = hoja.getLastRow();
+  const filas = ultima > 1 ? hoja.getRange(2, 1, ultima - 1, cab.length).getDisplayValues() : [];
+  const iId = cab.indexOf('id');
+  const iNombre = cab.indexOf('nombre');
+  const iEstado = cab.indexOf('estado');
+  const negocios = [];
+  let datos = null;
+  let mayor = 0;
+  filas.forEach(function (f) {
+    const fid = String(f[iId] || '').trim().toLowerCase();
+    if (!fid) return;
+    negocios.push({ id: fid, nombre: f[iNombre] || '', estado: f[iEstado] || '' });
+    if (/^\d+$/.test(fid)) mayor = Math.max(mayor, Number(fid));
+    if (fid === id) {
+      datos = {};
+      cab.forEach(function (c, j) {
+        if (c) datos[c] = f[j];
+      });
+    }
+  });
+  return {
+    columnas: cab.filter(Boolean),
+    negocios: negocios,
+    datos: datos,
+    siguienteId: String(mayor + 1).padStart(3, '0'),
+    imagenes: listarImagenes(),
+    sitio: SITIO,
+  };
+}
+
+// Archivos de logos/ en el repositorio (público). Si GitHub no responde, el formulario deja escribir el nombre.
+function listarImagenes() {
+  try {
+    const cache = CacheService.getScriptCache();
+    const guardado = cache.get('imagenes');
+    if (guardado) return JSON.parse(guardado);
+    const token = (PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN') || '').trim();
+    const cabeceras = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+    if (token) cabeceras.Authorization = 'Bearer ' + token;
+    const r = UrlFetchApp.fetch('https://api.github.com/repos/' + GITHUB_USUARIO + '/' + GITHUB_REPO + '/contents/logos?ref=' + RAMA, {
+      headers: cabeceras,
+      muteHttpExceptions: true,
+    });
+    if (r.getResponseCode() !== 200) return null;
+    const lista = JSON.parse(r.getContentText())
+      .filter(function (a) {
+        return a.type === 'file' && /\.(png|jpe?g|webp|svg)$/i.test(a.name);
+      })
+      .map(function (a) {
+        return a.name;
+      })
+      .sort();
+    cache.put('imagenes', JSON.stringify(lista), 300);
+    return lista;
+  } catch (e) {
+    return null;
+  }
+}
+
+// ---------- Guardado ----------
+
+/**
+ * datos: { id, esNuevo, valores: { columna: texto } }. Solo se escriben las columnas que manda el formulario;
+ * las demás (y las fórmulas) quedan igual.
+ */
+function guardarNegocio(datos, publicar) {
+  const bloqueo = LockService.getDocumentLock();
+  bloqueo.waitLock(20000);
+  try {
+    const hoja = hojaNegocios();
+    const cab = encabezados(hoja);
+    const iId = cab.indexOf('id');
+    if (iId < 0) throw new Error('Falta la columna id en la fila 1.');
+    const id = String(datos.id || '').trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) throw new Error('El id debe usar solo letras minúsculas, números o guiones (ej: 015).');
+    if (RESERVADOS.indexOf(id) >= 0) throw new Error('"' + id + '" es un nombre reservado. Usa otro id.');
+    const alias = String((datos.valores && datos.valores.alias) || '').trim().toLowerCase();
+    if (alias && !/^[a-z0-9][a-z0-9-]*$/.test(alias)) throw new Error('El alias debe usar solo letras minúsculas, números o guiones.');
+    if (alias && RESERVADOS.indexOf(alias) >= 0) throw new Error('"' + alias + '" es un nombre reservado. Usa otro alias.');
+
+    const ultima = Math.max(hoja.getLastRow(), 1);
+    const ids = ultima > 1 ? hoja.getRange(2, iId + 1, ultima - 1, 1).getDisplayValues().map(function (f) { return String(f[0]).trim().toLowerCase(); }) : [];
+    let fila = ids.indexOf(id) >= 0 ? ids.indexOf(id) + 2 : 0;
+    if (datos.esNuevo && fila) throw new Error('Ya existe un negocio con el id ' + id + '. Usa otro.');
+    if (!datos.esNuevo && !fila) throw new Error('No encontré el negocio ' + id + '. Recarga el formulario.');
+    if (alias && (ids.indexOf(alias) >= 0)) throw new Error('El alias "' + alias + '" es el id de otro negocio.');
+    if (!fila) {
+      // Primera fila sin id (las fórmulas de enlace_panel y enlace_caja ya están puestas en las filas vacías)
+      const vacia = ids.indexOf('');
+      fila = vacia >= 0 ? vacia + 2 : ultima + 1;
+    }
+
+    const rango = hoja.getRange(fila, 1, 1, cab.length);
+    const formulas = rango.getFormulas()[0];
+    const valores = rango.getValues()[0];
+    const salida = valores.map(function (v, j) {
+      return formulas[j] || v;
+    });
+    const todos = Object.assign({}, datos.valores, { id: id });
+    const sinColumna = [];
+    Object.keys(todos).forEach(function (col) {
+      const j = cab.indexOf(col);
+      if (j < 0) {
+        if (String(todos[col]).trim()) sinColumna.push(col);
+        return;
+      }
+      if (formulas[j]) return; // nunca se pisa una fórmula
+      salida[j] = String(todos[col] == null ? '' : todos[col]).trim();
+    });
+    rango.setValues([salida]);
+    SpreadsheetApp.flush();
+
+    const r = {
+      fila: fila,
+      id: id,
+      tarjeta: SITIO + '/' + id + '/',
+      panel: valorColumna(hoja, cab, fila, 'enlace_panel'),
+      caja: valorColumna(hoja, cab, fila, 'enlace_caja'),
+      sinColumna: sinColumna,
+      publicado: null,
+    };
+    if (publicar) r.publicado = pedirPublicacion();
+    return r;
+  } finally {
+    bloqueo.releaseLock();
+  }
+}
+
+function valorColumna(hoja, cab, fila, col) {
+  const j = cab.indexOf(col);
+  return j < 0 ? '' : hoja.getRange(fila, j + 1).getDisplayValue();
+}
+
+// ---------- Publicar ----------
+
+function publicarAhora() {
+  const r = pedirPublicacion();
+  SpreadsheetApp.getUi().alert(r.mensaje);
+}
+
+// Le pide a GitHub que corra el robot. Devuelve { ok, mensaje }.
+function pedirPublicacion() {
+  const token = (PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN') || '').trim();
+  if (!token) return { ok: false, mensaje: 'Falta el token de GitHub (propiedad GITHUB_TOKEN). Revisa la guía. El robot publicará solo en unos 10 minutos.' };
+  const respuesta = UrlFetchApp.fetch(
+    'https://api.github.com/repos/' + GITHUB_USUARIO + '/' + GITHUB_REPO + '/actions/workflows/' + ROBOT + '/dispatches',
+    {
+      method: 'post',
+      contentType: 'application/json',
+      headers: {
+        Authorization: 'Bearer ' + token,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+      payload: JSON.stringify({ ref: RAMA }),
+      muteHttpExceptions: true,
+    }
+  );
+  const codigo = respuesta.getResponseCode();
+  if (codigo === 204) return { ok: true, mensaje: 'Listo. Los cambios estarán publicados en unos 2 a 4 minutos.' };
+  if (codigo === 401) return { ok: false, mensaje: 'GitHub no reconoce el token (código 401). Puede que haya vencido: crea uno nuevo con la guía.' };
+  if (codigo === 403 || codigo === 404) return { ok: false, mensaje: 'El token no tiene permiso (código ' + codigo + '). Debe ser solo para el repositorio ' + GITHUB_REPO + ' con "Actions: Read and write".' };
+  return { ok: false, mensaje: 'No se pudo avisar a GitHub (código ' + codigo + '). El robot publicará solo en unos 10 minutos.' };
+}

@@ -317,7 +317,10 @@ GitHub a veces retrasa las tareas programadas cuando tiene mucha carga, así que
 
 > ⚠ Compartir la hoja por enlace hace que **cualquiera que tenga ese enlace pueda ver todas sus pestañas**. Por eso: no guardes en ese archivo precios que cobras, datos de pago ni nada privado. Lleva tus cuentas en **otro archivo** que no compartas.
 
-### Botón "Publicar ahora" (opcional)
+### Menú "Tarjetas": formulario y botón "Publicar ahora"
+
+El menú **Tarjetas** de la hoja tiene **Nuevo negocio**, **Editar negocio** y **Publicar cambios ahora**. Para instalarlo:
+
 
 1. En GitHub: foto de perfil → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
    - *Token name*: `Hoja de tarjetas (solo publicar)`.
@@ -325,7 +328,9 @@ GitHub a veces retrasa las tareas programadas cuando tiene mucha carga, así que
    - *Repository access*: **Only select repositories** → `tarjetas-digitales`.
    - *Permissions → Repository permissions*: **Actions: Read and write**. Nada más (*Metadata: Read* se agrega solo). **No le des Contents**: con ese permiso, quien vea el token podría cambiar el código de todas las tarjetas.
    - **Generate token** y cópialo (solo se muestra una vez).
-2. En tu hoja: **Extensiones → Apps Script**, borra lo que haya, pega el contenido de `apps-script/boton-publicar.gs` y guarda.
+2. En tu hoja: **Extensiones → Apps Script**. En el archivo **Código.gs**, borra lo que haya y pega el contenido de `apps-script/tarjetas.gs`.
+   - Con el botón **+** (Archivos) → **HTML**, crea un archivo llamado exactamente `Formulario` (sin `.html`; Apps Script lo agrega) y pega el contenido de `apps-script/Formulario.html`.
+   - Guarda (ícono de disquete).
 3. En Apps Script, ícono de engranaje → **Propiedades de la secuencia de comandos** → agrega (o edita) `GITHUB_TOKEN` con el token.
 4. Recarga la hoja y prueba **Tarjetas → Publicar cambios ahora**. Debe decir "Listo" y, en GitHub, la pestaña **Actions** muestra una ejecución nueva de "Publicar tarjetas".
 5. Si tenías un token anterior (el de **Contents: Read and write**), **bórralo** en la misma página de GitHub (*Fine-grained tokens* → el viejo → *Delete*).
@@ -482,6 +487,16 @@ Una tarjeta impresa no se corrige, **el enlace sí**. Por eso todo QR y NFC llev
 3. Espera unos minutos, o presiona **Publicar ahora**.
 4. Abre `tudominio.co/004` en tu celular y **pruébalo antes de entregar**: reseña, catálogo, WhatsApp y los demás botones.
 5. Genera el QR de ese enlace.
+
+**Dar de alta o editar un negocio con el formulario.** En la hoja, **Tarjetas → Nuevo negocio** abre una ventana con 5 secciones: datos básicos, botones (WhatsApp, pagos, catálogo, hasta 6 botones más y el orden), contenido (reseñas, Wi-Fi y redes), fidelización (premios, cumpleaños y claves, con botón **Generar**) y revisar y publicar. Trae el siguiente id libre y empieza **pausado**, como borrador.
+
+1. Si el negocio tiene logo o portada, súbelos antes a la carpeta `logos/` de GitHub: el formulario los muestra en la lista.
+2. Llena las secciones. Los contadores avisan si un texto es muy largo.
+3. En **Revisar y publicar**, lo marcado con ✖ hay que corregirlo; lo marcado con ⚠ es un consejo.
+4. **Guardar** escribe la fila (el robot la publica en unos 10 minutos si está activa). **Guardar y publicar ahora** además le pide al robot que publique ya.
+5. Al guardar salen los enlaces de la tarjeta, el panel y la caja para copiarlos.
+
+Para cambiar un negocio, ponte en cualquier celda de su fila y usa **Tarjetas → Editar negocio** (o elígelo arriba a la derecha en la ventana). El formulario solo cambia las columnas que maneja y nunca toca las fórmulas. Puedes seguir editando la hoja a mano cuando quieras.
 
 **Pausar un cliente que no pagó:** cambia `estado` a `pausado`. Quien escanee su QR verá "Página no disponible", con el nombre del negocio, en vez de la tarjeta. Para reactivarlo, vuelve a `activo`: el mismo QR y NFC vuelven a funcionar.
 

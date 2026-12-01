@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 "Google Sans", Roboto, Arial, sans-serif; color: #1f1f1f; background: #fff; }
+  header { position: sticky; top: 0; z-index: 2; background: #fff; border-bottom: 1px solid #e3e3e3; padding: 10px 18px 0; }
+  .fila-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .fila-top h1 { flex: 1; margin: 0; font-size: 17px; font-weight: 600; }
+  .estado { font-size: 12px; padding: 3px 10px; border-radius: 99px; background: #f1f3f4; color: #444; }
+  .estado.activo { background: #e6f4ea; color: #137333; }
+  nav.pasos { display: flex; gap: 2px; margin-top: 8px; overflow-x: auto; }
+  nav.pasos button { flex: none; border: 0; background: none; padding: 10px 12px; font: inherit; font-weight: 500; color: #5f6368; border-bottom: 3px solid transparent; cursor: pointer; }
+  nav.pasos button.on { color: #1a73e8; border-bottom-color: #1a73e8; }
+  nav.pasos b { display: inline-flex; width: 20px; height: 20px; margin-right: 6px; align-items: center; justify-content: center; border-radius: 50%; background: #e8f0fe; color: #1a73e8; font-size: 12px; }
+  main { padding: 16px 18px 90px; }
+  section { display: none; }
+  section.on { display: block; }
+  h2 { margin: 18px 0 8px; font-size: 15px; font-weight: 600; }
+  h2:first-child { margin-top: 0; }
+  .ayuda { margin: -4px 0 10px; color: #5f6368; font-size: 12.5px; }
+  .g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+  .g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; }
+  label.c { display: block; }
+  label.c > span { display: flex; justify-content: space-between; margin-bottom: 3px; font-size: 12.5px; color: #444; }
+  label.c > span i { font-style: normal; color: #5f6368; }
+  label.c > span i.mal { color: #c5221f; font-weight: 600; }
+  input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid #dadce0; border-radius: 8px; font: inherit; background: #fff; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid #1a73e8; outline-offset: -1px; border-color: transparent; }
+  textarea { min-height: 70px; resize: vertical; }
+  .color { display: flex; gap: 6px; }
+  .color input[type=color] { width: 44px; padding: 2px; flex: none; }
+  .check { display: flex; align-items: center; gap: 8px; margin-top: 22px; }
+  .check input { width: auto; }
+  .caja { border: 1px solid #e3e3e3; border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; }
+  .caja h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .caja h3 .sp { flex: 1; }
+  .mini { border: 1px solid #dadce0; background: #fff; border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 12.5px; cursor: pointer; }
+  .mini:hover { background: #f1f3f4; }
+  .mini.rojo { color: #c5221f; }
+  .orden { list-style: none; margin: 0; padding: 0; }
+  .orden li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #e3e3e3; border-radius: 8px; margin-bottom: 6px; }
+  .orden li .n { width: 22px; color: #5f6368; }
+  .orden li .t { flex: 1; }
+  .orden li .pri { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #e8f0fe; color: #1a73e8; }
+  .clave { display: flex; gap: 6px; }
+  .clave .mini { flex: none; }
+  .rev { list-style: none; padding: 0; margin: 0; }
+  .rev li { padding: 6px 0; border-bottom: 1px solid #f1f3f4; }
+  .rev .ok::before { content: "✔ "; color: #137333; }
+  .rev .av::before { content: "⚠ "; color: #b06000; }
+  .rev .er::before { content: "✖ "; color: #c5221f; }
+  .enlaces a { color: #1a73e8; word-break: break-all; }
+  footer { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 10px; padding: 10px 18px; background: #fff; border-top: 1px solid #e3e3e3; }
+  footer .msg { flex: 1; font-size: 13px; color: #5f6368; }
+  footer .msg.mal { color: #c5221f; }
+  footer .msg.bien { color: #137333; }
+  .btn { border: 1px solid #dadce0; background: #fff; border-radius: 8px; padding: 9px 16px; font: inherit; font-weight: 500; cursor: pointer; }
+  .btn.pri { background: #1a73e8; border-color: #1a73e8; color: #fff; }
+  .btn:disabled { opacity: .6; cursor: wait; }
+  .oculto { display: none !important; }
+  .cargando { padding: 60px; text-align: center; color: #5f6368; }
+</style>
+</head>
+<body>
+<header>
+  <div class="fila-top">
+    <h1 id="titulo">Cargando…</h1>
+    <select id="elegir" class="oculto" style="width:auto;max-width:280px" aria-label="Elegir negocio"></select>
+    <span id="chipEstado" class="estado"></span>
+  </div>
+  <nav class="pasos" id="pasos">
+    <button type="button" data-s="1" class="on"><b>1</b>Datos básicos</button>
+    <button type="button" data-s="2"><b>2</b>Botones</button>
+    <button type="button" data-s="3"><b>3</b>Contenido</button>
+    <button type="button" data-s="4"><b>4</b>Fidelización</button>
+    <button type="button" data-s="5"><b>5</b>Revisar y publicar</button>
+  </nav>
+</header>
+
+<main id="form">
+  <p class="cargando" id="cargando">Leyendo la hoja…</p>
+
+  <!-- 1. Datos básicos -->
+  <section data-s="1">
+    <h2>El negocio</h2>
+    <div class="g3">
+      <label class="c"><span>Id <i>no se puede cambiar después</i></span><input data-c="id" id="campoId" maxlength="30"></label>
+      <label class="c"><span>Nombre *</span><input data-c="nombre" maxlength="60"></label>
+      <label class="c"><span>Alias (opcional) <i>otra dirección, ej. barberiaelcorte</i></span><input data-c="alias" maxlength="40"></label>
+    </div>
+    <div class="g2" style="margin-top:10px">
+      <label class="c"><span>Slogan <i data-cont="slogan"></i></span><input data-c="slogan" maxlength="80"></label>
+      <label class="c"><span>Titular (frase grande) <i data-cont="titular" data-max="32"></i></span><input data-c="titular" placeholder="Nos encantó verte."></label>
+    </div>
+    <h2>Imagen</h2>
+    <div class="g3">
+      <label class="c"><span>Color de la marca</span><span class="color"><input type="color" id="colorPick"><input data-c="color" placeholder="#1f6f5c"></span></label>
+      <label class="c"><span>Logo <i>archivo de logos/</i></span><input data-c="logo" list="imagenes" placeholder="Sin logo: muestra la inicial"></label>
+      <label class="c"><span>Portada (foto arriba)</span><input data-c="portada" list="imagenes" placeholder="Sin foto"></label>
+      <label class="c"><span>Fondo del logo</span><select data-c="logo_fondo"><option value="">Automático</option><option value="blanco">Blanco</option><option value="oscuro">Oscuro</option><option value="sin">Sin placa</option></select></label>
+      <label class="c"><span>Forma del logo</span><select data-c="logo_forma"><option value="">Círculo</option><option value="cuadrado">Cuadrado</option></select></label>
+      <label class="check"><input type="checkbox" data-c="nombre_en_logo" data-si="si"> El logo ya trae el nombre escrito</label>
+      <label class="c"><span>Estilo</span><select data-c="estilo"><option value="">Mostrador</option><option value="premium">Premium (negro y oro)</option></select></label>
+      <label class="c"><span>Lienzo de fondo</span><select data-c="lienzo"><option value="">Ninguno</option><option value="formas">Formas</option><option value="puntos">Puntos</option><option value="arcos">Arcos</option></select></label>
+    </div>
+    <datalist id="imagenes"></datalist>
+    <p class="ayuda" id="ayudaImagenes" style="margin-top:8px"></p>
+  </section>
+
+  <!-- 2. Botones -->
+  <section data-s="2">
+    <div class="caja">
+      <h3>WhatsApp <span class="ayuda" style="margin:0">(botón verde flotante)</span></h3>
+      <div class="g3">
+        <label class="c"><span>Número</span><input data-c="whatsapp" placeholder="3001234567"></label>
+        <label class="c" style="grid-column:span 2"><span>Mensaje que el cliente le escribe al negocio</span><input data-c="mensaje_whatsapp" placeholder="Hola, vi su tarjeta y quisiera más información."></label>
+      </div>
+    </div>
+
+    <div class="caja">
+      <h3>Pagos <span class="ayuda" style="margin:0">(datos para copiar; con uno basta)</span></h3>
+      <div class="g3">
+        <label class="c"><span>A nombre de</span><input data-c="pago_titular" maxlength="40"></label>
+        <label class="c"><span>Llave Bre-B</span><input data-c="pago_breb" placeholder="@negocio o celular"></label>
+        <label class="c"><span>Nequi</span><input data-c="pago_nequi" placeholder="3001234567"></label>
+        <label class="c"><span>Daviplata</span><input data-c="pago_daviplata" placeholder="3001234567"></label>
+        <label class="c"><span>Banco y tipo</span><input data-c="pago_banco" placeholder="Bancolombia ahorros"></label>
+        <label class="c"><span>Número de cuenta</span><input data-c="pago_cuenta"></label>
+        <label class="c"><span>Texto del botón <i data-cont="pago_texto" data-max="16"></i></span><input data-c="pago_texto" list="lPagoTexto" placeholder="Pagar aquí"></label>
+        <label class="c"><span>Subtítulo <i data-cont="detalle_pago" data-max="30"></i></span><input data-c="detalle_pago" placeholder="Automático: Bre-B · Nequi"></label>
+        <label class="c"><span>Etiqueta <i data-cont="etiqueta_pago" data-max="10"></i></span><input data-c="etiqueta_pago" list="lEtiqueta"></label>
+      </div>
+    </div>
+
+    <div class="caja">
+      <h3>Catálogo o menú</h3>
+      <div class="g3">
+        <label class="c" style="grid-column:span 3"><span>Enlace</span><input data-c="catalogo" placeholder="https://…"></label>
+        <label class="c"><span>Texto <i data-cont="texto_catalogo" data-max="16"></i></span><input data-c="texto_catalogo" placeholder="Ver catálogo"></label>
+        <label class="c"><span>Subtítulo <i data-cont="detalle_catalogo" data-max="30"></i></span><input data-c="detalle_catalogo"></label>
+        <label class="c"><span>Etiqueta <i data-cont="etiqueta_catalogo" data-max="10"></i></span><input data-c="etiqueta_catalogo" list="lEtiqueta"></label>
+      </div>
+    </div>
+
+    <h2>Más botones <span class="ayuda">(hasta 6)</span></h2>
+    <div id="extras"></div>
+    <button type="button" class="mini" id="agregarExtra">+ Agregar botón</button>
+
+    <h2>Orden en la tarjeta</h2>
+    <p class="ayuda">La primera acción va a todo el ancho, en el color de la marca. La reseña siempre va arriba y WhatsApp flota aparte.</p>
+    <ul class="orden" id="orden"></ul>
+
+    <datalist id="lPagoTexto"><option>Pagar aquí</option><option>Paga aquí</option><option>Medios de pago</option><option>Paga con Nequi</option><option>Paga tu pedido</option><option>Paga tu cita</option><option>Haz tu aporte</option><option>Ofrenda</option></datalist>
+    <datalist id="lEtiqueta"><option>Nuevo</option><option>Gratis</option><option>Promo</option><option>Hoy</option><option>Popular</option><option>Rápido</option><option>Fácil</option></datalist>
+  </section>
+
+  <!-- 3. Contenido -->
+  <section data-s="3">
+    <h2>Reseñas de Google</h2>
+    <div class="g3">
+      <label class="c" style="grid-column:span 3"><span>Enlace para dejar reseña</span><input data-c="google_resenas" placeholder="https://g.page/r/…/review"></label>
+      <label class="c" style="grid-column:span 2"><span>Pregunta <i data-cont="texto_resenas" data-max="45"></i></span><input data-c="texto_resenas" placeholder="¿Cómo te fue? Cuéntanos tu experiencia"></label>
+      <label class="c"><span>Nota bajo las estrellas</span><input data-c="nota_resenas" placeholder="20 segundos. Ayudas a que más gente nos encuentre."></label>
+    </div>
+    <h2>Wi-Fi para clientes</h2>
+    <div class="g2">
+      <label class="c"><span>Nombre de la red</span><input data-c="wifi_red"></label>
+      <label class="c"><span>Clave <i>vacía = red abierta</i></span><input data-c="wifi_clave"></label>
+    </div>
+    <h2>Redes sociales <span class="ayuda">(enlace o @usuario)</span></h2>
+    <div class="g3">
+      <label class="c"><span>Instagram</span><input data-c="instagram"></label>
+      <label class="c"><span>Facebook</span><input data-c="facebook"></label>
+      <label class="c"><span>TikTok</span><input data-c="tiktok"></label>
+      <label class="c"><span>YouTube</span><input data-c="youtube"></label>
+      <label class="c"><span>X</span><input data-c="x"></label>
+      <label class="c"><span>Telegram</span><input data-c="telegram"></label>
+    </div>
+  </section>
+
+  <!-- 4. Fidelización -->
+  <section data-s="4">
+    <div class="caja">
+      <h3>Mis premios (tarjeta de sellos)</h3>
+      <div class="g3">
+        <label class="c"><span>Programa</span><select id="premioSi"><option value="">No tiene</option><option value="visitas">Por visitas</option><option value="compras">Por compras</option></select></label>
+        <label class="c premio"><span>Sellos para el premio (3 a 12)</span><input data-c="premio_meta" type="number" min="3" max="12"></label>
+        <label class="c premio compras"><span>Valor de cada sello (pesos)</span><input data-c="premio_valor_sello" type="number" min="1000" step="1000" placeholder="25000"></label>
+        <label class="c premio"><span>Premio (solo lo ve el empleado)</span><input data-c="premio" maxlength="28" placeholder="Corte gratis"></label>
+        <label class="c premio"><span>Vigencia</span><input data-c="premio_vigencia" maxlength="40" placeholder="Válido hasta el 31 de diciembre"></label>
+        <label class="c premio"><span>Ícono del sello</span><select data-c="premio_icono" class="iconos"><option value="">Visto bueno</option></select></label>
+      </div>
+    </div>
+    <div class="caja">
+      <h3>Cumpleaños</h3>
+      <div class="g3">
+        <label class="c" style="grid-column:span 2"><span>Regalo <i data-cont="cumple" data-max="60"></i></span><input data-c="cumple" placeholder="20% en el mes de tu cumpleaños"></label>
+        <label class="c"><span>Texto del botón <i data-cont="cumple_texto" data-max="16"></i></span><input data-c="cumple_texto" placeholder="Tu cumpleaños"></label>
+        <label class="c" style="grid-column:span 3"><span>Condiciones (letra pequeña)</span><input data-c="cumple_condiciones" maxlength="160"></label>
+      </div>
+    </div>
+    <div class="caja">
+      <h3>Claves y panel</h3>
+      <div class="g3">
+        <label class="c"><span>Clave de la caja (empleados)</span><span class="clave"><input data-c="clave_caja"><button type="button" class="mini" data-generar="clave_caja">Generar</button></span></label>
+        <label class="c"><span>Clave del panel (dueño)</span><span class="clave"><input data-c="clave_panel"><button type="button" class="mini" data-generar="clave_panel">Generar</button></span></label>
+        <label class="c"><span>Contar resultados desde</span><input data-c="contar_desde" type="date"></label>
+      </div>
+      <p class="ayuda" style="margin:8px 0 0">La caja se necesita para Mis premios y cumpleaños. Las claves deben ser distintas, de 12 letras o más.</p>
+    </div>
+  </section>
+
+  <!-- 5. Revisar y publicar -->
+  <section data-s="5">
+    <div class="g2">
+      <label class="c"><span>Estado</span><select data-c="estado"><option value="activo">Activo: se publica</option><option value="pausado">Pausado o borrador: no se publica</option></select></label>
+    </div>
+    <h2>Revisión</h2>
+    <ul class="rev" id="revision"></ul>
+    <div id="resultado" class="caja oculto" style="margin-top:14px"></div>
+  </section>
+</main>
+
+<footer>
+  <span class="msg" id="msg"></span>
+  <button type="button" class="btn" id="btnGuardar">Guardar</button>
+  <button type="button" class="btn pri" id="btnPublicar">Guardar y publicar ahora</button>
+</footer>
+
+<script>
+var ID_INICIAL = <?!= JSON.stringify(idInicial) ?>;
+var ICONOS = ['instagram', 'facebook', 'tiktok', 'youtube', 'x', 'telegram', 'maps', 'waze', 'menu', 'catalogo', 'domicilio', 'tienda', 'reservas', 'llamar', 'correo', 'horario', 'promos', 'pago', 'formulario', 'web', 'enlace', 'iglesia', 'personas', 'boda', 'salud', 'casa', 'documento', 'tijeras', 'info', 'regalo', 'cumpleanos', 'premio', 'vip', 'sellos', 'descuento', 'cafe', 'corazon', 'compartir', 'mascotas'];
+var EXTRAS = ['4', '5', '6', '7', '8', '9'];
+var CAMPOS_EXTRA = ['texto', 'url', 'icono', 'detalle', 'etiqueta', 'campos'];
+var ALFABETO = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+var estado = { esNuevo: true, id: '', columnas: [], extras: [], orden: [], sitio: 'https://t.fides-link.com', negocios: [] };
+var uid = 0;
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+// ---------- Pasos ----------
+$$('#pasos button').forEach(function (b) {
+  b.onclick = function () { irA(b.getAttribute('data-s')); };
+});
+function irA(n) {
+  $$('#pasos button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-s') === n); });
+  $$('section').forEach(function (s) { s.classList.toggle('on', s.getAttribute('data-s') === n); });
+  if (n === '5') revisar();
+  if (n === '2') pintarOrden();
+}
+
+// ---------- Utilidades ----------
+function v(c) {
+  var el = $('[data-c="' + c + '"]');
+  if (!el) return '';
+  if (el.type === 'checkbox') return el.checked ? el.getAttribute('data-si') : '';
+  return String(el.value || '').trim();
+}
+function poner(c, valor) {
+  var el = $('[data-c="' + c + '"]');
+  if (!el) return;
+  valor = valor == null ? '' : String(valor);
+  if (el.type === 'checkbox') el.checked = /^s[ií]$/i.test(valor.trim());
+  else if (el.type === 'date') el.value = fechaIso(valor);
+  else if (el.tagName === 'SELECT') {
+    var n = normalizar(valor);
+    var op = $$('option', el).filter(function (o) { return normalizar(o.value) === n; })[0];
+    el.value = op ? op.value : '';
+  } else el.value = valor;
+}
+function normalizar(t) {
+  return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+}
+function fechaIso(t) {
+  t = String(t || '').trim();
+  var m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+  m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  return '';
+}
+function claveAzar() {
+  var b = new Uint8Array(16), s = '';
+  crypto.getRandomValues(b);
+  for (var i = 0; i < b.length; i++) s += ALFABETO[b[i] % ALFABETO.length];
+  return s;
+}
+function esc(t) {
+  return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+}
+function contadores() {
+  $$('[data-cont]').forEach(function (i) {
+    var c = i.getAttribute('data-cont'), max = Number(i.getAttribute('data-max') || 0), n = v(c).length;
+    i.textContent = max ? n + ' / ' + max : (n ? String(n) : '');
+    i.classList.toggle('mal', max > 0 && n > max);
+  });
+}
+function mensaje(t, tipo) {
+  var m = $('#msg');
+  m.textContent = t || '';
+  m.className = 'msg' + (tipo ? ' ' + tipo : '');
+}
+
+// ---------- Botones extra ----------
+function tipoDe(url) {
+  var u = String(url || '').trim();
+  if (/^formulario\b/i.test(u)) return 'formulario';
+  if (/^mailto:/i.test(u) || /^[^\s@/]+@[^\s@/]+\.[a-z]{2,}$/i.test(u)) return 'correo';
+  if (/^tel:/i.test(u) || /^\+?[\d\s()-]{7,}$/.test(u)) return 'telefono';
+  return 'web';
+}
+function nuevoExtra(datos) {
+  datos = datos || {};
+  var e = { uid: 'x' + (++uid), texto: datos.texto || '', icono: datos.icono || '', detalle: datos.detalle || '', etiqueta: datos.etiqueta || '', campos: datos.campos || '' };
+  e.tipo = tipoDe(datos.url);
+  e.destino = e.tipo === 'formulario' ? '' : (datos.url || '');
+  e.opciones = e.tipo === 'formulario' ? String(datos.url).replace(/^formulario\s*:?\s*/i, '') : '';
+  return e;
+}
+function pintarExtras() {
+  var cont = $('#extras');
+  cont.innerHTML = '';
+  estado.extras.forEach(function (e, i) {
+    var d = document.createElement('div');
+    d.className = 'caja';
+    var iconos = '<option value="">Automático</option>' + ICONOS.map(function (k) { return '<option' + (k === e.icono ? ' selected' : '') + '>' + k + '</option>'; }).join('');
+    d.innerHTML =
+      '<h3>Botón ' + (i + 1) + '<span class="sp"></span><button type="button" class="mini rojo" data-quitar>Quitar</button></h3>' +
+      '<div class="g3">' +
+      '<label class="c"><span>Tipo</span><select data-k="tipo"><option value="web">Página web</option><option value="telefono">Teléfono</option><option value="correo">Correo</option><option value="formulario">Formulario a WhatsApp</option></select></label>' +
+      '<label class="c"><span>Texto <i>' + e.texto.length + ' / 16</i></span><input data-k="texto" value="' + esc(e.texto) + '"></label>' +
+      '<label class="c"><span>Ícono</span><select data-k="icono">' + iconos + '</select></label>' +
+      '<label class="c destino" style="grid-column:span 3"><span>' + (e.tipo === 'telefono' ? 'Teléfono' : e.tipo === 'correo' ? 'Correo' : 'Enlace') + '</span><input data-k="destino" value="' + esc(e.destino) + '" placeholder="' + (e.tipo === 'telefono' ? '3001234567' : e.tipo === 'correo' ? 'hola@negocio.com' : 'https://…') + '"></label>' +
+      '<label class="c form" style="grid-column:span 3"><span>Opciones del motivo, separadas por | (opcional, máx. 6)</span><input data-k="opciones" value="' + esc(e.opciones) + '" placeholder="Corte | Barba | Corte y barba"></label>' +
+      '<label class="c form" style="grid-column:span 3"><span>Campos propios (opcional, uno por renglón)</span><textarea data-k="campos" placeholder="Nombre&#10;Fecha (fecha)&#10;Servicio: Corte | Barba">' + esc(e.campos) + '</textarea></label>' +
+      '<label class="c"><span>Subtítulo <i>' + e.detalle.length + ' / 30</i></span><input data-k="detalle" value="' + esc(e.detalle) + '"></label>' +
+      '<label class="c"><span>Etiqueta <i>' + e.etiqueta.length + ' / 10</i></span><input data-k="etiqueta" list="lEtiqueta" value="' + esc(e.etiqueta) + '"></label>' +
+      '</div>';
+    $('[data-k="tipo"]', d).value = e.tipo;
+    $$('.form', d).forEach(function (x) { x.classList.toggle('oculto', e.tipo !== 'formulario'); });
+    $('.destino', d).classList.toggle('oculto', e.tipo === 'formulario');
+    $$('[data-k]', d).forEach(function (el) {
+      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', function () {
+        e[el.getAttribute('data-k')] = el.value;
+        var i2 = el.parentNode.querySelector('i');
+        if (i2 && /\//.test(i2.textContent)) {
+          var max = el.getAttribute('data-k') === 'texto' ? 16 : el.getAttribute('data-k') === 'detalle' ? 30 : 10;
+          i2.textContent = el.value.length + ' / ' + max;
+          i2.classList.toggle('mal', el.value.length > max);
+        }
+        if (el.getAttribute('data-k') === 'tipo') pintarExtras();
+      });
+    });
+    $('[data-quitar]', d).onclick = function () {
+      estado.extras.splice(i, 1);
+      estado.orden = estado.orden.filter(function (t) { return t !== e.uid; });
+      pintarExtras();
+    };
+    cont.appendChild(d);
+  });
+  $('#agregarExtra').classList.toggle('oculto', estado.extras.length >= EXTRAS.length);
+}
+$('#agregarExtra').onclick = function () {
+  var e = nuevoExtra();
+  estado.extras.push(e);
+  estado.orden.push(e.uid);
+  pintarExtras();
+};
+
+// ---------- Orden ----------
+function nombreAccion(t) {
+  if (t === 'pago') return (v('pago_texto') || 'Pagar aquí') + ' (pagos)';
+  if (t === 'catalogo') return (v('texto_catalogo') || 'Ver catálogo') + ' (catálogo)';
+  if (t === 'cumple') return (v('cumple_texto') || 'Tu cumpleaños') + ' (cumpleaños)';
+  var e = estado.extras.filter(function (x) { return x.uid === t; })[0];
+  if (!e) return '';
+  if (e.texto) return e.texto;
+  var d = e.tipo === 'formulario' ? 'formulario' : e.destino.replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
+  return 'Texto automático' + (d ? ' (' + d + ')' : '');
+}
+function accionActiva(t) {
+  if (t === 'pago') return !!(v('pago_breb') || v('pago_nequi') || v('pago_daviplata') || (v('pago_banco') && v('pago_cuenta')));
+  if (t === 'catalogo') return !!v('catalogo');
+  if (t === 'cumple') return !!v('cumple');
+  var e = estado.extras.filter(function (x) { return x.uid === t; })[0];
+  return !!e && (e.tipo === 'formulario' || !!e.destino);
+}
+function pintarOrden() {
+  ['pago', 'catalogo', 'cumple'].forEach(function (t) { if (estado.orden.indexOf(t) < 0) estado.orden.push(t); });
+  var activos = estado.orden.filter(accionActiva);
+  var ul = $('#orden');
+  ul.innerHTML = '';
+  if (!activos.length) { ul.innerHTML = '<li><span class="t ayuda" style="margin:0">Todavía no hay acciones con datos.</span></li>'; return; }
+  activos.forEach(function (t, i) {
+    var li = document.createElement('li');
+    li.innerHTML = '<span class="n">' + (i + 1) + '</span><span class="t">' + esc(nombreAccion(t)) + '</span>' + (i === 0 ? '<span class="pri">Principal</span>' : '') +
+      '<button type="button" class="mini" data-m="-1"' + (i === 0 ? ' disabled' : '') + ' aria-label="Subir">↑</button><button type="button" class="mini" data-m="1"' + (i === activos.length - 1 ? ' disabled' : '') + ' aria-label="Bajar">↓</button>';
+    $$('[data-m]', li).forEach(function (b) {
+      b.onclick = function () {
+        var otro = activos[i + Number(b.getAttribute('data-m'))];
+        var a = estado.orden.indexOf(t), z = estado.orden.indexOf(otro);
+        estado.orden[a] = otro; estado.orden[z] = t;
+        pintarOrden();
+      };
+    });
+    ul.appendChild(li);
+  });
+}
+
+// ---------- Cargar ----------
+function cargar(id) {
+  $('#cargando').classList.remove('oculto');
+  $$('section').forEach(function (s) { s.classList.remove('on'); });
+  google.script.run.withSuccessHandler(llenar).withFailureHandler(function (e) { $('#cargando').textContent = 'No se pudo leer la hoja: ' + e.message; }).cargarFormulario(id);
+}
+function llenar(r) {
+  estado.columnas = r.columnas;
+  estado.negocios = r.negocios;
+  estado.sitio = r.sitio;
+  $('#cargando').classList.add('oculto');
+  // Imágenes de logos/
+  $('#imagenes').innerHTML = (r.imagenes || []).map(function (n) { return '<option value="' + esc(n) + '">'; }).join('');
+  $('#ayudaImagenes').textContent = r.imagenes ? 'Logo y portada: elige un archivo de la carpeta logos/ (' + r.imagenes.length + ' archivos). Si es nuevo, súbelo primero a GitHub.' : 'No pude leer la carpeta logos/ de GitHub: escribe el nombre del archivo.';
+  // Selector de negocios
+  var sel = $('#elegir');
+  sel.innerHTML = '<option value="">Elegir negocio…</option>' + r.negocios.map(function (n) { return '<option value="' + esc(n.id) + '">' + esc(n.id + ' · ' + n.nombre) + '</option>'; }).join('');
+  sel.onchange = function () { if (sel.value) cargar(sel.value); };
+
+  $$('[data-c]').forEach(function (el) { if (el.type === 'checkbox') el.checked = false; else el.value = ''; });
+  estado.extras = [];
+  if (r.datos) {
+    estado.esNuevo = false;
+    estado.id = r.datos.id;
+    Object.keys(r.datos).forEach(function (c) { poner(c, r.datos[c]); });
+    EXTRAS.forEach(function (n) {
+      var d = {};
+      CAMPOS_EXTRA.forEach(function (k) { d[k] = r.datos['boton' + n + '_' + k] || ''; });
+      if (d.url || d.texto) { var e = nuevoExtra(d); e.numero = n; estado.extras.push(e); }
+    });
+    var tipo = normalizar(r.datos.premio_tipo);
+    $('#premioSi').value = r.datos.premio_meta ? (tipo === 'compras' ? 'compras' : 'visitas') : '';
+    estado.orden = ordenDesdeHoja(r.datos.orden_botones);
+    sel.value = estado.id;
+    $('#titulo').textContent = 'Editar: ' + (r.datos.nombre || estado.id);
+  } else {
+    estado.esNuevo = true;
+    estado.id = '';
+    poner('id', r.siguienteId);
+    poner('estado', 'pausado');
+    estado.orden = ['pago', 'catalogo', 'cumple'];
+    $('#titulo').textContent = ID_INICIAL === '?' ? 'Editar negocio' : 'Nuevo negocio';
+    if (ID_INICIAL === '?') mensaje('Elige el negocio arriba a la derecha.');
+  }
+  sel.classList.toggle('oculto', estado.esNuevo && ID_INICIAL !== '?');
+  $('#campoId').readOnly = !estado.esNuevo;
+  sincronizarColor();
+  premioVisible();
+  pintarExtras();
+  contadores();
+  pintarChip();
+  $('#resultado').classList.add('oculto');
+  irA('1');
+}
+// orden_botones de la hoja → lista con los uid de los botones extra
+function ordenDesdeHoja(texto) {
+  var porNumero = {};
+  estado.extras.forEach(function (e) { porNumero['boton' + e.numero] = e.uid; });
+  var nombres = { pago: 'pago', pagos: 'pago', pagar: 'pago', catalogo: 'catalogo', menu: 'catalogo', cumple: 'cumple', cumpleanos: 'cumple', extra: 'boton4', extra1: 'boton4', extra2: 'boton5' };
+  var lista = [];
+  String(texto || '').replace(/bot[oó]n\s+(\d)/gi, 'boton$1').split(/[,;\s]+/).forEach(function (p) {
+    var n = normalizar(p).replace(/_(texto|url|icono|detalle|etiqueta|campos)$/, '').replace(/^(texto|detalle|etiqueta)_/, '');
+    var t = nombres[n] || porNumero[n];
+    if (t && lista.indexOf(t) < 0) lista.push(t);
+  });
+  ['pago', 'catalogo'].concat(EXTRAS.map(function (n) { return porNumero['boton' + n]; })).concat(['cumple']).forEach(function (t) {
+    if (t && lista.indexOf(t) < 0) lista.push(t);
+  });
+  return lista;
+}
+function pintarChip() {
+  var c = $('#chipEstado'), activo = v('estado') === 'activo';
+  c.textContent = activo ? 'Activo' : 'Pausado';
+  c.className = 'estado' + (activo ? ' activo' : '');
+}
+
+// ---------- Interacciones ----------
+function sincronizarColor() {
+  var t = v('color').replace(/^#?/, '#');
+  $('#colorPick').value = /^#[0-9a-f]{6}$/i.test(t) ? t : '#1f6f5c';
+}
+$('#colorPick').oninput = function () { poner('color', this.value); };
+$('[data-c="color"]').addEventListener('input', sincronizarColor);
+$('[data-c="estado"]').addEventListener('change', pintarChip);
+function premioVisible() {
+  var p = $('#premioSi').value;
+  $$('.premio').forEach(function (x) { x.classList.toggle('oculto', !p); });
+  $$('.compras').forEach(function (x) { x.classList.toggle('oculto', p !== 'compras'); });
+}
+$('#premioSi').onchange = premioVisible;
+$$('.iconos').forEach(function (s) { s.innerHTML += ICONOS.map(function (k) { return '<option>' + k + '</option>'; }).join(''); });
+$$('[data-generar]').forEach(function (b) {
+  b.onclick = function () {
+    var c = b.getAttribute('data-generar');
+    if (v(c) && !confirm('Ya hay una clave. Si la cambias, el enlace viejo deja de funcionar. ¿Cambiarla?')) return;
+    poner(c, claveAzar());
+  };
+});
+document.addEventListener('input', contadores);
+
+// ---------- Revisar ----------
+function revisar() {
+  var items = [], ok = function (t) { items.push(['ok', t]); }, av = function (t) { items.push(['av', t]); }, er = function (t) { items.push(['er', t]); };
+  var id = v('id').toLowerCase();
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) er('El id debe usar solo letras minúsculas, números o guiones.');
+  if (!v('nombre')) er('Falta el nombre del negocio.'); else ok('Nombre: ' + v('nombre'));
+  if (v('alias') && !/^[a-z0-9][a-z0-9-]*$/.test(v('alias').toLowerCase())) er('El alias debe usar solo letras minúsculas, números o guiones.');
+  if (v('color') && !/^#?[0-9a-f]{6}$/i.test(v('color'))) av('El color debe tener 6 dígitos, como #1f6f5c. Si no, se usa el verde por defecto.');
+  if (v('titular').length > 32) av('El titular tiene ' + v('titular').length + ' letras; en letra grande se ve largo (máx. 32).');
+  var acciones = estado.orden.filter(accionActiva);
+  if (!v('google_resenas') && !acciones.length && !v('whatsapp')) er('La tarjeta necesita al menos un botón: reseña, WhatsApp, pagos, catálogo u otro.');
+  else ok('Acciones en el mosaico: ' + (acciones.length ? acciones.map(nombreAccion).join(', ') : 'ninguna') + (v('whatsapp') ? ' · WhatsApp flotante' : ''));
+  if (!v('google_resenas')) av('Sin enlace de reseñas: la tarjeta no pide calificar en Google, que es su trabajo principal.');
+  if (estado.extras.some(function (e) { return e.tipo === 'formulario'; }) && !v('whatsapp')) er('Hay un formulario, pero falta el número de WhatsApp, que es a donde llegan las solicitudes.');
+  estado.extras.forEach(function (e, i) {
+    if (e.tipo !== 'formulario' && !e.destino) av('El botón ' + (i + 1) + ' no tiene destino: no se mostrará.');
+    if (e.texto.length > 16) av('El texto "' + e.texto + '" pasa de 16 letras.');
+  });
+  var premio = $('#premioSi').value;
+  if (premio) {
+    var meta = Number(v('premio_meta'));
+    if (!(meta >= 3 && meta <= 12)) er('Mis premios necesita entre 3 y 12 sellos.');
+    if (premio === 'compras' && !(Number(v('premio_valor_sello')) > 0)) er('Con premios por compras, falta el valor de cada sello.');
+  }
+  var caja = v('clave_caja'), panel = v('clave_panel');
+  if ((premio || v('cumple')) && !caja) er('Mis premios y cumpleaños necesitan la clave de la caja. Usa "Generar".');
+  [['clave_caja', caja], ['clave_panel', panel]].forEach(function (p) {
+    if (p[1] && (p[1].length < 12 || /\s/.test(p[1]))) er('La ' + p[0].replace('_', ' de ') + ' debe tener 12 letras o más, sin espacios.');
+  });
+  if (caja && caja === panel) er('La clave de la caja y la del panel deben ser distintas.');
+  if (v('contar_desde') && !panel) av('"Contar resultados desde" solo sirve si hay clave del panel.');
+  if (v('estado') !== 'activo') av('Está pausado: no se publica. Cámbialo a Activo cuando esté listo.');
+  $('#revision').innerHTML = items.map(function (x) { return '<li class="' + x[0] + '">' + esc(x[1]) + '</li>'; }).join('');
+  return !items.some(function (x) { return x[0] === 'er'; });
+}
+
+// ---------- Guardar ----------
+function recoger() {
+  var valores = {};
+  $$('[data-c]').forEach(function (el) {
+    var c = el.getAttribute('data-c');
+    if (c !== 'id') valores[c] = v(c);
+  });
+  valores.alias = valores.alias.toLowerCase();
+  if (valores.color && /^[0-9a-f]{6}$/i.test(valores.color)) valores.color = '#' + valores.color;
+  var premio = $('#premioSi').value;
+  if (premio) valores.premio_tipo = premio;
+  else ['premio', 'premio_tipo', 'premio_meta', 'premio_valor_sello', 'premio_vigencia', 'premio_icono'].forEach(function (c) { valores[c] = ''; });
+  if (premio !== 'compras') valores.premio_valor_sello = '';
+  // Botones extra: se numeran de boton4 en adelante según el orden de la tarjeta
+  var extrasOrden = estado.orden.map(function (t) { return estado.extras.filter(function (e) { return e.uid === t; })[0]; }).filter(Boolean);
+  var claveDe = {};
+  EXTRAS.forEach(function (n, i) {
+    var e = extrasOrden[i];
+    if (e) claveDe[e.uid] = 'boton' + n;
+    var url = !e ? '' : e.tipo === 'formulario' ? 'formulario' + (e.opciones.trim() ? ': ' + e.opciones.trim() : '') : e.destino.trim();
+    valores['boton' + n + '_url'] = url;
+    valores['boton' + n + '_texto'] = e ? e.texto.trim() : '';
+    valores['boton' + n + '_icono'] = e ? e.icono : '';
+    valores['boton' + n + '_detalle'] = e ? e.detalle.trim() : '';
+    valores['boton' + n + '_etiqueta'] = e ? e.etiqueta.trim() : '';
+    valores['boton' + n + '_campos'] = e && e.tipo === 'formulario' ? e.campos.trim() : '';
+  });
+  valores.orden_botones = estado.orden.filter(accionActiva).map(function (t) { return claveDe[t] || t; }).join(', ');
+  // Solo columnas que existen en la hoja; un botón extra vacío sí se manda, para borrar lo que hubiera
+  Object.keys(valores).forEach(function (c) { if (estado.columnas.indexOf(c) < 0 && !valores[c]) delete valores[c]; });
+  return { id: v('id').toLowerCase(), esNuevo: estado.esNuevo, valores: valores };
+}
+function guardar(publicar) {
+  if (!revisar()) { irA('5'); mensaje('Corrige lo que está marcado con ✖ antes de guardar.', 'mal'); return; }
+  var datos = recoger();
+  $('#btnGuardar').disabled = $('#btnPublicar').disabled = true;
+  mensaje('Guardando…');
+  google.script.run
+    .withSuccessHandler(function (r) {
+      $('#btnGuardar').disabled = $('#btnPublicar').disabled = false;
+      estado.esNuevo = false;
+      estado.id = r.id;
+      $('#campoId').readOnly = true;
+      $('#titulo').textContent = 'Editar: ' + (v('nombre') || r.id);
+      var activo = v('estado') === 'activo';
+      var pub = (r.publicado ? r.publicado.mensaje : activo ? 'El robot lo publicará solo en unos 10 minutos (o usa "Guardar y publicar ahora").' : '') +
+        (activo ? '' : ' Está pausado: su dirección muestra "Página no disponible" hasta que lo pongas en Activo.');
+      mensaje('Guardado en la fila ' + r.fila + '. ' + (r.publicado ? r.publicado.mensaje : ''), r.publicado && !r.publicado.ok ? 'mal' : 'bien');
+      var h = '<h3>Guardado</h3><p class="ayuda" style="margin:0 0 8px">' + esc(pub) + '</p><div class="enlaces">' +
+        '<p>Tarjeta: <a href="' + esc(r.tarjeta) + '" target="_blank">' + esc(r.tarjeta) + '</a></p>' +
+        (r.panel ? '<p>Panel del dueño: <a href="' + esc(r.panel) + '" target="_blank">' + esc(r.panel) + '</a></p>' : '') +
+        (r.caja ? '<p>Caja de los empleados: <a href="' + esc(r.caja) + '" target="_blank">' + esc(r.caja) + '</a></p>' : '') +
+        '</div>' + (r.sinColumna.length ? '<p class="ayuda" style="margin-top:8px">⚠ Estas columnas no existen en la hoja y no se guardaron: ' + esc(r.sinColumna.join(', ')) + '</p>' : '');
+      $('#resultado').innerHTML = h;
+      $('#resultado').classList.remove('oculto');
+      irA('5');
+    })
+    .withFailureHandler(function (e) {
+      $('#btnGuardar').disabled = $('#btnPublicar').disabled = false;
+      mensaje(e.message, 'mal');
+    })
+    .guardarNegocio(datos, publicar);
+}
+$('#btnGuardar').onclick = function () { guardar(false); };
+$('#btnPublicar').onclick = function () { guardar(true); };
+
+cargar(ID_INICIAL === '?' ? '' : ID_INICIAL);
+</script>
+</body>
+</html>

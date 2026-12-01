@@ -11,7 +11,7 @@ Un sprint es una vuelta corta (una semana) que termina con algo que ya se puede 
 | # | Tarea | Quién | Estado |
 |---|---|---|---|
 | B42 | Página "no disponible" para los negocios pausados (hoy Cloudflare sigue mostrando la copia vieja) | Claude | **Hecho** (1 dic 2026) |
-| B39 | Formulario en la hoja (5 secciones) con "Guardar borrador" y "Guardar y generar página" | Claude | Pendiente |
+| B39 | Formulario en la hoja (5 secciones) con "Guardar" y "Guardar y publicar ahora" | Claude + Eduardo | Hecho en código (1 dic 2026); falta instalarlo en la hoja y probarlo con un negocio |
 | B40 | Botón de pagos (muestra A: acción principal del mosaico) | Claude | **Hecho** (1 dic 2026) |
 | B41 | WhatsApp flotante, fuera del mosaico | Claude | **Hecho** (1 dic 2026) |
 
