@@ -120,13 +120,15 @@ function listarImagenes() {
     const cache = CacheService.getScriptCache();
     const guardado = cache.get('imagenes');
     if (guardado) return JSON.parse(guardado);
-    const token = (PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN') || '').trim();
+    // El repositorio es público: primero sin token (el token solo tiene permiso de Actions) y, si GitHub limita, con él
+    const url = 'https://api.github.com/repos/' + GITHUB_USUARIO + '/' + GITHUB_REPO + '/contents/logos?ref=' + RAMA;
     const cabeceras = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
-    if (token) cabeceras.Authorization = 'Bearer ' + token;
-    const r = UrlFetchApp.fetch('https://api.github.com/repos/' + GITHUB_USUARIO + '/' + GITHUB_REPO + '/contents/logos?ref=' + RAMA, {
-      headers: cabeceras,
-      muteHttpExceptions: true,
-    });
+    let r = UrlFetchApp.fetch(url, { headers: cabeceras, muteHttpExceptions: true });
+    const token = (PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN') || '').trim();
+    if (r.getResponseCode() !== 200 && token) {
+      cabeceras.Authorization = 'Bearer ' + token;
+      r = UrlFetchApp.fetch(url, { headers: cabeceras, muteHttpExceptions: true });
+    }
     if (r.getResponseCode() !== 200) return null;
     const lista = JSON.parse(r.getContentText())
       .filter(function (a) {
@@ -136,7 +138,7 @@ function listarImagenes() {
         return a.name;
       })
       .sort();
-    cache.put('imagenes', JSON.stringify(lista), 300);
+    cache.put('imagenes', JSON.stringify(lista), 60);
     return lista;
   } catch (e) {
     return null;

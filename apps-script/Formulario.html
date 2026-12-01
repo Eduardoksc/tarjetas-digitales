@@ -98,15 +98,14 @@
     <h2>Imagen</h2>
     <div class="g3">
       <label class="c"><span>Color de la marca</span><span class="color"><input type="color" id="colorPick"><input data-c="color" placeholder="#1f6f5c"></span></label>
-      <label class="c"><span>Logo <i>archivo de logos/</i></span><input data-c="logo" list="imagenes" placeholder="Sin logo: muestra la inicial"></label>
-      <label class="c"><span>Portada (foto arriba)</span><input data-c="portada" list="imagenes" placeholder="Sin foto"></label>
+      <label class="c"><span>Logo <i>archivo de logos/</i></span><input data-c="logo" data-lista="imagenes" data-vacio="Sin logo (muestra la inicial)"></label>
+      <label class="c"><span>Portada (foto arriba)</span><input data-c="portada" data-lista="fotos" data-vacio="Sin foto"></label>
       <label class="c"><span>Fondo del logo</span><select data-c="logo_fondo"><option value="">Automático</option><option value="blanco">Blanco</option><option value="oscuro">Oscuro</option><option value="sin">Sin placa</option></select></label>
       <label class="c"><span>Forma del logo</span><select data-c="logo_forma"><option value="">Círculo</option><option value="cuadrado">Cuadrado</option></select></label>
       <label class="check"><input type="checkbox" data-c="nombre_en_logo" data-si="si"> El logo ya trae el nombre escrito</label>
       <label class="c"><span>Estilo</span><select data-c="estilo"><option value="">Mostrador</option><option value="premium">Premium (negro y oro)</option></select></label>
       <label class="c"><span>Lienzo de fondo</span><select data-c="lienzo"><option value="">Ninguno</option><option value="formas">Formas</option><option value="puntos">Puntos</option><option value="arcos">Arcos</option></select></label>
     </div>
-    <datalist id="imagenes"></datalist>
     <p class="ayuda" id="ayudaImagenes" style="margin-top:8px"></p>
   </section>
 
@@ -129,9 +128,9 @@
         <label class="c"><span>Daviplata</span><input data-c="pago_daviplata" placeholder="3001234567"></label>
         <label class="c"><span>Banco y tipo</span><input data-c="pago_banco" placeholder="Bancolombia ahorros"></label>
         <label class="c"><span>Número de cuenta</span><input data-c="pago_cuenta"></label>
-        <label class="c"><span>Texto del botón <i data-cont="pago_texto" data-max="16"></i></span><input data-c="pago_texto" list="lPagoTexto" placeholder="Pagar aquí"></label>
-        <label class="c"><span>Subtítulo <i data-cont="detalle_pago" data-max="30"></i></span><input data-c="detalle_pago" placeholder="Automático: Bre-B · Nequi"></label>
-        <label class="c"><span>Etiqueta <i data-cont="etiqueta_pago" data-max="10"></i></span><input data-c="etiqueta_pago" list="lEtiqueta"></label>
+        <label class="c"><span>Texto del botón <i data-cont="pago_texto" data-max="16"></i></span><input data-c="pago_texto" data-lista="pagoTexto" data-vacio="Pagar aquí (por defecto)"></label>
+        <label class="c"><span>Subtítulo <i data-cont="detalle_pago" data-max="30"></i></span><input data-c="detalle_pago" data-lista="detallePago" data-vacio="Automático: los medios que tenga"></label>
+        <label class="c"><span>Etiqueta <i data-cont="etiqueta_pago" data-max="10"></i></span><input data-c="etiqueta_pago" data-lista="etiqueta" data-vacio="Sin etiqueta"></label>
       </div>
     </div>
 
@@ -141,7 +140,7 @@
         <label class="c" style="grid-column:span 3"><span>Enlace</span><input data-c="catalogo" placeholder="https://…"></label>
         <label class="c"><span>Texto <i data-cont="texto_catalogo" data-max="16"></i></span><input data-c="texto_catalogo" placeholder="Ver catálogo"></label>
         <label class="c"><span>Subtítulo <i data-cont="detalle_catalogo" data-max="30"></i></span><input data-c="detalle_catalogo"></label>
-        <label class="c"><span>Etiqueta <i data-cont="etiqueta_catalogo" data-max="10"></i></span><input data-c="etiqueta_catalogo" list="lEtiqueta"></label>
+        <label class="c"><span>Etiqueta <i data-cont="etiqueta_catalogo" data-max="10"></i></span><input data-c="etiqueta_catalogo" data-lista="etiqueta" data-vacio="Sin etiqueta"></label>
       </div>
     </div>
 
@@ -153,8 +152,6 @@
     <p class="ayuda">La primera acción va a todo el ancho, en el color de la marca. La reseña siempre va arriba y WhatsApp flota aparte.</p>
     <ul class="orden" id="orden"></ul>
 
-    <datalist id="lPagoTexto"><option>Pagar aquí</option><option>Paga aquí</option><option>Medios de pago</option><option>Paga con Nequi</option><option>Paga tu pedido</option><option>Paga tu cita</option><option>Haz tu aporte</option><option>Ofrenda</option></datalist>
-    <datalist id="lEtiqueta"><option>Nuevo</option><option>Gratis</option><option>Promo</option><option>Hoy</option><option>Popular</option><option>Rápido</option><option>Fácil</option></datalist>
   </section>
 
   <!-- 3. Contenido -->
@@ -236,6 +233,47 @@ var ICONOS = ['instagram', 'facebook', 'tiktok', 'youtube', 'x', 'telegram', 'ma
 var EXTRAS = ['4', '5', '6', '7', '8', '9'];
 var CAMPOS_EXTRA = ['texto', 'url', 'icono', 'detalle', 'etiqueta', 'campos'];
 var ALFABETO = 'abcdefghjkmnpqrstuvwxyz23456789';
+var LISTAS = {
+  imagenes: [],
+  fotos: [],
+  pagoTexto: ['Pagar aquí', 'Paga aquí', 'Medios de pago', 'Paga con Nequi', 'Paga tu pedido', 'Paga tu cita', 'Haz tu aporte', 'Ofrenda', 'Paga tu cuota'],
+  detallePago: ['Copia el número y paga', 'Desde cualquier banco', 'Paga sin efectivo', 'Transferencia inmediata', 'Paga sin filas', 'Nequi, Daviplata o banco', 'Envía tu comprobante'],
+  etiqueta: ['Nuevo', 'Gratis', 'Promo', 'Hoy', 'Popular', 'Rápido', 'Fácil', 'Bre-B', 'Sin filas', 'Seguro'],
+};
+var OTRO = '__otro__';
+
+// Lista desplegable de verdad para un campo de texto: elige una opción o "Escribir otro…" (muestra la caja de texto)
+function armarCombo(input) {
+  if (input._sel) return;
+  var sel = document.createElement('select');
+  input.parentNode.insertBefore(sel, input);
+  input._sel = sel;
+  sel.onchange = function () {
+    var otro = sel.value === OTRO;
+    input.classList.toggle('oculto', !otro);
+    if (otro) { input.value = ''; input.focus(); } else input.value = sel.value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  llenarCombo(input);
+}
+function llenarCombo(input) {
+  var sel = input._sel;
+  if (!sel) return;
+  var lista = LISTAS[input.getAttribute('data-lista')] || [];
+  var valor = String(input.value || '').trim();
+  sel.innerHTML = '<option value="">' + esc(input.getAttribute('data-vacio') || '—') + '</option>' +
+    lista.map(function (o) { return '<option value="' + esc(o) + '">' + esc(o) + '</option>'; }).join('') +
+    '<option value="' + OTRO + '">Escribir otro…</option>';
+  var esta = !valor || lista.some(function (o) { return o.toLowerCase() === valor.toLowerCase(); });
+  if (esta) {
+    var op = lista.filter(function (o) { return o.toLowerCase() === valor.toLowerCase(); })[0];
+    sel.value = op || '';
+    input.classList.add('oculto');
+  } else {
+    sel.value = OTRO;
+    input.classList.remove('oculto');
+  }
+}
 
 var estado = { esNuevo: true, id: '', columnas: [], extras: [], orden: [], sitio: 'https://t.fides-link.com', negocios: [] };
 var uid = 0;
@@ -266,6 +304,7 @@ function poner(c, valor) {
   valor = valor == null ? '' : String(valor);
   if (el.type === 'checkbox') el.checked = /^s[ií]$/i.test(valor.trim());
   else if (el.type === 'date') el.value = fechaIso(valor);
+  else if (el._sel) { el.value = valor; llenarCombo(el); }
   else if (el.tagName === 'SELECT') {
     var n = normalizar(valor);
     var op = $$('option', el).filter(function (o) { return normalizar(o.value) === n; })[0];
@@ -335,10 +374,11 @@ function pintarExtras() {
       '<label class="c"><span>Texto <i>' + e.texto.length + ' / 16</i></span><input data-k="texto" value="' + esc(e.texto) + '"></label>' +
       '<label class="c"><span>Ícono</span><select data-k="icono">' + iconos + '</select></label>' +
       '<label class="c destino" style="grid-column:span 3"><span>' + (e.tipo === 'telefono' ? 'Teléfono' : e.tipo === 'correo' ? 'Correo' : 'Enlace') + '</span><input data-k="destino" value="' + esc(e.destino) + '" placeholder="' + (e.tipo === 'telefono' ? '3001234567' : e.tipo === 'correo' ? 'hola@negocio.com' : 'https://…') + '"></label>' +
-      '<label class="c form" style="grid-column:span 3"><span>Opciones del motivo, separadas por | (opcional, máx. 6)</span><input data-k="opciones" value="' + esc(e.opciones) + '" placeholder="Corte | Barba | Corte y barba"></label>' +
-      '<label class="c form" style="grid-column:span 3"><span>Campos propios (opcional, uno por renglón)</span><textarea data-k="campos" placeholder="Nombre&#10;Fecha (fecha)&#10;Servicio: Corte | Barba">' + esc(e.campos) + '</textarea></label>' +
+      '<label class="c form" style="grid-column:span 3"><span>¿Qué puede elegir el cliente? (opcional)</span><input data-k="opciones" value="' + esc(e.opciones) + '" placeholder="Corte | Barba | Corte y barba"></label>' +
+      '<p class="ayuda form" style="grid-column:span 3;margin:-4px 0 0">Salen como botones para tocar en vez de escribir (por ejemplo, el servicio que quiere). Sepáralas con una raya vertical <b>|</b>, máximo 6. Si lo dejas vacío, el cliente escribe el motivo.</p>' +
+      '<label class="c form" style="grid-column:span 3"><span>Preguntas propias (opcional, una por renglón; si lo dejas vacío pregunta motivo, nombre y detalle)</span><textarea data-k="campos" placeholder="Nombre&#10;Fecha (fecha)&#10;Servicio: Corte | Barba">' + esc(e.campos) + '</textarea></label>' +
       '<label class="c"><span>Subtítulo <i>' + e.detalle.length + ' / 30</i></span><input data-k="detalle" value="' + esc(e.detalle) + '"></label>' +
-      '<label class="c"><span>Etiqueta <i>' + e.etiqueta.length + ' / 10</i></span><input data-k="etiqueta" list="lEtiqueta" value="' + esc(e.etiqueta) + '"></label>' +
+      '<label class="c"><span>Etiqueta</span><input data-k="etiqueta" data-lista="etiqueta" data-vacio="Sin etiqueta" value="' + esc(e.etiqueta) + '"></label>' +
       '</div>';
     $('[data-k="tipo"]', d).value = e.tipo;
     $$('.form', d).forEach(function (x) { x.classList.toggle('oculto', e.tipo !== 'formulario'); });
@@ -355,6 +395,7 @@ function pintarExtras() {
         if (el.getAttribute('data-k') === 'tipo') pintarExtras();
       });
     });
+    $$('[data-lista]', d).forEach(armarCombo);
     $('[data-quitar]', d).onclick = function () {
       estado.extras.splice(i, 1);
       estado.orden = estado.orden.filter(function (t) { return t !== e.uid; });
@@ -423,14 +464,16 @@ function llenar(r) {
   estado.sitio = r.sitio;
   $('#cargando').classList.add('oculto');
   // Imágenes de logos/
-  $('#imagenes').innerHTML = (r.imagenes || []).map(function (n) { return '<option value="' + esc(n) + '">'; }).join('');
-  $('#ayudaImagenes').textContent = r.imagenes ? 'Logo y portada: elige un archivo de la carpeta logos/ (' + r.imagenes.length + ' archivos). Si es nuevo, súbelo primero a GitHub.' : 'No pude leer la carpeta logos/ de GitHub: escribe el nombre del archivo.';
+  LISTAS.imagenes = r.imagenes || [];
+  LISTAS.fotos = LISTAS.imagenes.filter(function (n) { return !/\.svg$/i.test(n); });
+  $('#ayudaImagenes').textContent = r.imagenes ? 'Logo y portada salen de la carpeta logos/ de GitHub (' + r.imagenes.length + ' archivos). Si subiste uno nuevo y no aparece, espera un minuto y vuelve a abrir el formulario.' : 'No pude leer la carpeta logos/ de GitHub: usa "Escribir otro…" y pon el nombre del archivo.';
+  $$('main [data-lista]').forEach(armarCombo);
   // Selector de negocios
   var sel = $('#elegir');
   sel.innerHTML = '<option value="">Elegir negocio…</option>' + r.negocios.map(function (n) { return '<option value="' + esc(n.id) + '">' + esc(n.id + ' · ' + n.nombre) + '</option>'; }).join('');
   sel.onchange = function () { if (sel.value) cargar(sel.value); };
 
-  $$('[data-c]').forEach(function (el) { if (el.type === 'checkbox') el.checked = false; else el.value = ''; });
+  $$('[data-c]').forEach(function (el) { if (el.type === 'checkbox') el.checked = false; else el.value = ''; if (el._sel) llenarCombo(el); });
   estado.extras = [];
   if (r.datos) {
     estado.esNuevo = false;
