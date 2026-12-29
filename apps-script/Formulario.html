@@ -71,6 +71,7 @@
   .preg .mini { flex: none; }
   .preg-ops { flex-wrap: wrap; margin-top: 8px; }
   .ops { display: contents; }
+  .preg-ops [data-ej] { flex: 1; min-width: 0; }
   .preg-ops [data-nueva] { width: 230px; }
   .op { display: inline-flex; align-items: center; gap: 2px; background: #e8f0fe; color: #174ea6; border-radius: 16px; padding: 4px 4px 4px 12px; max-width: 100%; overflow-wrap: anywhere; }
   .op button { border: 0; background: none; color: inherit; font: inherit; font-size: 16px; line-height: 1; width: 24px; height: 24px; cursor: pointer; border-radius: 50%; }
@@ -458,7 +459,8 @@ function leerPreguntas(campos, opciones) {
       linea = linea.slice(0, dp);
     }
     linea = linea.replace(/[([]([^)\]]+)[)\]]/g, function (todo, palabra) {
-      var m = clavePregunta(palabra);
+      var m = clavePregunta(palabra), nota = p.opciones.length && palabra.match(/^\s*comentario(?:\s*,\s*(.*))?\s*$/i);
+      if (nota) { p.comentario = true; p.ejemplo = (nota[1] || '').trim(); return ''; }
       if (m === 'opcional') p.opcional = true;
       else if (m === 'desplegable' || m === 'lista') p.lista = true;
       else if (m !== 'botones') { if (!MARCAS[m]) return todo; tipo = MARCAS[m]; }
@@ -482,6 +484,10 @@ function textoPreguntas(e) {
     var n = nombrePregunta(p), marcas = '';
     if (p.tipo === 'opciones' && p.opciones.length) marcas = p.lista || p.opciones.length > MAX_BOTONES ? ' (desplegable)' : p.opciones.length === 1 ? ' (botones)' : '';
     else { var t = p.tipo === 'opciones' ? 'text' : p.tipo; if (t !== tipoPorNombre(n)) marcas = ' (' + MARCA_DE[t] + ')'; }
+    if (p.tipo === 'opciones' && p.opciones.length && p.comentario) {
+      var ej = (p.ejemplo || '').replace(/[:;|()\[\]\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+      marcas += ' (comentario' + (ej ? ', ' + ej : '') + ')';
+    }
     return n + marcas + (p.opcional ? ' (opcional)' : '') + (p.tipo === 'opciones' && p.opciones.length ? ': ' + p.opciones.join(' | ') : '');
   }).join('\n');
 }
@@ -495,7 +501,8 @@ function pintarPreguntas(e, cont, foco) {
       '<select data-p="tipo" aria-label="Cómo responde">' + TIPOS_PREGUNTA.map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === p.tipo ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select>' +
       '<label class="preg-ob"><input type="checkbox"' + (p.opcional ? '' : ' checked') + '> Obligatoria</label>' +
       '<button type="button" class="mini" data-sube aria-label="Subir pregunta"' + (i ? '' : ' disabled') + '>↑</button><button type="button" class="mini rojo" data-borra>Quitar</button></div>' +
-      (p.tipo !== 'opciones' ? '' : '<div class="preg-ops"><span class="ops"></span><input data-nueva aria-label="Nueva opción" placeholder="Escribe una opción, ej. Pelo"><button type="button" class="mini" data-agrega>Agregar opción</button></div>');
+      (p.tipo !== 'opciones' ? '' : '<div class="preg-ops"><span class="ops"></span><input data-nueva aria-label="Nueva opción" placeholder="Escribe una opción, ej. Pelo"><button type="button" class="mini" data-agrega>Agregar opción</button></div>' +
+        '<div class="preg-ops"><label class="preg-ob"><input type="checkbox" data-com' + (p.comentario ? ' checked' : '') + '> Dejar que el cliente escriba un comentario</label><input data-ej maxlength="60" class="' + (p.comentario ? '' : 'oculto') + '" aria-label="Ejemplo para el cliente" placeholder="Ejemplo para el cliente: corte o tintura" value="' + esc(p.ejemplo || '') + '"></div>');
     var nombre = $('[data-p="nombre"]', d), tipo = $('[data-p="tipo"]', d), nueva = $('[data-nueva]', d);
     nombre.oninput = function () {
       p.nombre = nombre.value;
@@ -503,7 +510,7 @@ function pintarPreguntas(e, cont, foco) {
       if (!p.fijo && p.tipo !== 'opciones') tipo.value = p.tipo = tipoPorNombre(p.nombre); // "Fecha" → calendario
     };
     tipo.onchange = function () { p.tipo = tipo.value; p.fijo = true; cambio(p.tipo === 'opciones' ? i : undefined); };
-    $('[type="checkbox"]', d).onchange = function () { p.opcional = !this.checked; e.cambio = true; };
+    $('.preg-fila [type="checkbox"]', d).onchange = function () { p.opcional = !this.checked; e.cambio = true; };
     $('[data-sube]', d).onclick = function () { e.preguntas.splice(i - 1, 0, e.preguntas.splice(i, 1)[0]); cambio(); };
     $('[data-borra]', d).onclick = function () { e.preguntas.splice(i, 1); cambio(); };
     if (nueva) {
@@ -513,6 +520,9 @@ function pintarPreguntas(e, cont, foco) {
         $$('[data-op]', d).forEach(function (b) { b.onclick = function () { p.opciones.splice(Number(b.getAttribute('data-op')), 1); e.cambio = true; pintarOps(); }; });
         nueva.disabled = $('[data-agrega]', d).disabled = p.opciones.length >= MAX_LISTA;
       };
+      var com = $('[data-com]', d), ej = $('[data-ej]', d);
+      com.onchange = function () { p.comentario = com.checked; e.cambio = true; ej.classList.toggle('oculto', !com.checked); if (com.checked) ej.focus(); };
+      ej.oninput = function () { p.ejemplo = ej.value; e.cambio = true; };
       var agregar = function () {
         if (!nueva.value.trim()) return;
         p.opciones = partirOpciones(p.opciones.concat(partirOpciones(nueva.value, /[|;,\n]/)).join('|'), '|').slice(0, MAX_LISTA);
@@ -530,7 +540,7 @@ function pintarPreguntas(e, cont, foco) {
   });
   var pie = document.createElement('div');
   pie.innerHTML = (e.preguntas.length >= MAX_PREGUNTAS ? '' : '<button type="button" class="mini">+ Agregar pregunta</button>') +
-    '<p class="ayuda" style="margin:8px 0 0">Las opciones salen como botones para tocar; si son más de 6, como lista. Las respuestas llegan a tu WhatsApp.</p>';
+    '<p class="ayuda" style="margin:8px 0 0">Las opciones salen como botones para tocar; si son más de 6, como lista. Con fecha u hora, la tarjeta aclara que es una sugerencia y que tú confirmas. Las respuestas llegan a tu WhatsApp.</p>';
   if ($('button', pie)) $('button', pie).onclick = function () { e.preguntas.push({ nombre: '', tipo: 'text', opciones: [] }); cambio(e.preguntas.length - 1); };
   cont.appendChild(pie);
 }
@@ -567,7 +577,7 @@ function pintarExtras() {
         }
         if (el.getAttribute('data-k') === 'tipo') {
           if (e.tipo === 'formulario' && !e.preguntas.length) { // formulario nuevo: tres preguntas para empezar
-            e.preguntas = [{ nombre: '¿Qué necesitas?', tipo: 'opciones', opciones: [], fijo: true }, { nombre: 'Nombre', tipo: 'text', opciones: [], fijo: true }, { nombre: 'Detalle o fecha', tipo: 'largo', opciones: [], opcional: true, fijo: true }];
+            e.preguntas = [{ nombre: '¿Qué necesitas?', tipo: 'opciones', opciones: [], comentario: true, fijo: true }, { nombre: 'Fecha y hora', tipo: 'datetime-local', opciones: [], fijo: true }, { nombre: 'Nombre', tipo: 'text', opciones: [], fijo: true }];
             e.cambio = true;
           }
           pintarExtras();

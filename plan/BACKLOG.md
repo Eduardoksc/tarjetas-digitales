@@ -91,6 +91,7 @@ Lo que se termine en cada sprint baja aquí, con la fecha.
 
 | # | Tarea | Fecha |
 |---|---|---|
+| B49 | Formulario a WhatsApp: comentario junto a la opción elegida ("Cuéntanos más") y aviso de que la fecha y la hora son una sugerencia que el negocio confirma (fuera del sprint, a pedido de Eduardo) | 29 dic 2026 |
 | B48 | Formulario a WhatsApp: las opciones ya no se pierden cuando también hay preguntas propias, y las preguntas y opciones se crean con botones, sin escribir rayas (fuera del sprint, a pedido de Eduardo) | 29 dic 2026 |
 | B44 | Botones **Subir logo** y **Subir portada** en el formulario: la foto va a Google Drive y el robot la descarga, con copia de respaldo. Ya no hay que crear carpetas (fuera del sprint, a pedido de Eduardo). Falta probarlo en la hoja real | 29 dic 2026 |
 | B47 | Formulario: sin lista de fotos (muestra si la carpeta del negocio ya las tiene) y botones Copiar en los enlaces de tarjeta, panel y caja (fuera del sprint, a pedido de Eduardo) | 29 dic 2026 |

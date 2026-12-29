@@ -165,6 +165,7 @@ function opcionesFormulario(valor) {
 // Campos propios del formulario (columna botonN_campos): un campo por renglón o separados por ";".
 //   "Tipo de misa (desplegable): Comunitaria | Particular" → lista desplegable
 //   "Intención: Eterno descanso | Acción de gracias"      → opciones en botones grandes
+//   "Servicio (comentario, corte o tintura): Pelo | Manicura" → al elegir, sale una casilla para contar más, con ese ejemplo
 //   "(opcional)" quita la obligación. El tipo sale del nombre ("Fecha y hora" → calendario con reloj)
 //   o de una palabra entre paréntesis o corchetes: (fecha), (hora), (fecha y hora), (número), (teléfono), (correo), (texto largo), (texto).
 const MAX_CAMPOS = 8;
@@ -195,8 +196,13 @@ function camposFormulario(texto, donde) {
       opciones = [...new Set(linea.slice(dp + 1).split('|').map((x) => x.trim()).filter(Boolean))];
       linea = linea.slice(0, dp);
     }
-    let opcional = false, forma = '', tipo = '';
+    let opcional = false, forma = '', tipo = '', comentario = null;
     linea = linea.replace(/[([]([^)\]]+)[)\]]/g, (todo, palabra) => {
+      const nota = opciones.length && palabra.match(/^\s*comentario(?:\s*,\s*(.*))?\s*$/i);
+      if (nota) {
+        comentario = (nota[1] ?? '').trim().slice(0, 60);
+        return '';
+      }
       const m = MARCAS_CAMPO[normalizar(palabra).replace(/^_+|_+$/g, '')];
       if (!m) return todo; // un paréntesis normal, como "Nombre (completo)", se queda
       if (m === 'opcional') opcional = true;
@@ -214,7 +220,7 @@ function camposFormulario(texto, donde) {
       if (forma === 'desplegable') avisar(`${donde}: "${linea}" dice (desplegable) pero no tiene opciones. Escríbelas después de dos puntos, separadas por |.`);
       tipo = tipo || tipoPorNombre(linea);
     }
-    return { etiqueta: linea || 'Dato', enMensaje: linea || 'Dato', tipo, opciones, opcional };
+    return { etiqueta: linea || 'Dato', enMensaje: linea || 'Dato', tipo, opciones, opcional, comentario };
   });
 }
 // Opciones en botonN_url y, además, preguntas propias en botonN_campos: antes las opciones se perdían sin aviso.
@@ -1848,16 +1854,23 @@ function htmlWifi(wifi) {
 const X_CERRAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const ENCABEZADO_SOLICITUD = '*NUEVA SOLICITUD WEB*';
 
-function htmlCampo(c, i, id) {
+// Fecha u hora que pide el cliente: la tarjeta no sabe si está libre, lo confirma el negocio
+const esAgenda = (c) => ['date', 'time', 'datetime-local'].includes(c.tipo) && !/nacimiento|cumple/.test(normalizar(c.etiqueta));
+
+function htmlCampo(c, i, id, conAviso) {
   const cid = `${id}-c${i}`;
   const op = c.opcional ? ' <span class="fm-op">(opcional)</span>' : '';
   const datos = ` data-et="${esc(c.enMensaje)}" data-tipo="${c.tipo}" data-pos="${c.pos ?? i}"${c.opcional ? '' : ' data-req="1"'}`;
   const error = `<p class="fm-error" id="${cid}-e">${c.tipo === 'botones' || c.tipo === 'desplegable' ? 'Elige una opción.' : 'Completa este dato.'}</p>`;
+  // Casilla para contar más sobre la opción elegida; el script la muestra al elegir
+  const nota = c.opciones.length && c.comentario != null
+    ? `<div class="fm-com" hidden><label class="fm-et" for="${cid}-n">Cuéntanos más <span class="fm-op">(opcional)</span></label><input class="fm-nota" id="${cid}-n" type="text" maxlength="120"${c.comentario ? ` placeholder="Ej. ${esc(c.comentario)}"` : ''}></div>`
+    : '';
   if (c.tipo === 'botones') {
     return (
       `<fieldset class="fm-campo"${datos}><legend class="fm-et">${esc(c.etiqueta)}${op}</legend><div class="fm-chips">` +
       c.opciones.map((o) => `<label><input type="radio" name="${cid}" value="${esc(o)}"><span>${esc(o)}</span></label>`).join('') +
-      `</div>${error}</fieldset>`
+      `</div>${error}${nota}</fieldset>`
     );
   }
   let control;
@@ -1876,7 +1889,7 @@ function htmlCampo(c, i, id) {
       : c.tipo === 'text' && /quien|nombre/.test(normalizar(c.etiqueta)) ? ' autocomplete="name"' : '';
     control = `<input id="${cid}" type="${tipo}" maxlength="120"${extra}${req}${desc}>`;
   }
-  return `<div class="fm-campo"${datos}><label class="fm-et" for="${cid}">${esc(c.etiqueta)}${op}</label>${control}${error}</div>`;
+  return `<div class="fm-campo"${datos}><label class="fm-et" for="${cid}">${esc(c.etiqueta)}${op}</label>${control}${error}${nota}${conAviso ? '<p class="fm-aviso">Es una sugerencia: te confirmamos por WhatsApp si está disponible.</p>' : ''}</div>`;
 }
 
 // "¿Por quién…?" no lleva dos puntos; "Intención" sí
@@ -1884,6 +1897,7 @@ const conDosPuntos = (e) => (/[?:]$/.test(e) ? e : e + ':');
 
 function htmlFormulario(b) {
   const { id, campos, tel } = b.formulario;
+  const ultimaAgenda = campos.map(esAgenda).lastIndexOf(true); // el aviso sale una sola vez, en la última
   const plantilla =
     `${ENCABEZADO_SOLICITUD}\n*${b.texto}*\n\n` +
     campos.map((c) => conDosPuntos(c.etiqueta) + (c.opciones.length ? ` (${c.opciones.join(' / ')})` : '') + ' ').join('\n');
@@ -1896,7 +1910,7 @@ function htmlFormulario(b) {
     `<h2 class="hoja-tit" id="${id}-t">${esc(b.texto)}</h2>` +
     `<div class="fm-sin-js"><label class="fm-et" for="${id}-txt">Completa después de cada pregunta</label>` +
     `<textarea id="${id}-txt" name="text" rows="${Math.min(4 + campos.length, 11)}">${esc(plantilla)}</textarea></div>` +
-    `<div class="fm-con-js" hidden>${campos.map((c, i) => htmlCampo(c, i, id)).join('')}</div>` +
+    `<div class="fm-con-js" hidden>${campos.map((c, i) => htmlCampo(c, i, id, i === ultimaAgenda)).join('')}</div>` +
     `<button class="fm-enviar" type="submit">${svgIcono('whatsapp')}Enviar por WhatsApp</button>` +
     `<p class="fm-priv">Se abre WhatsApp con tu mensaje. No guardamos tus datos.</p>` +
     `</form></div>`
@@ -1956,8 +1970,13 @@ const SCRIPT_FORMULARIO = `<script>
   }
   function marcar(campo, mal) {
     campo.className = campo.className.replace(/ mal\\b/g, '') + (mal ? ' mal' : '');
-    var c = campo.querySelector('input:not([type=radio]), select, textarea');
+    var c = campo.querySelector('input:not([type=radio]):not(.fm-nota), select, textarea');
     if (c) c.setAttribute('aria-invalid', mal ? 'true' : 'false');
+  }
+  // "Cuéntanos más" sale cuando ya se eligió una opción
+  function comentario(campo) {
+    var n = campo.querySelector('.fm-com');
+    if (n) n.hidden = !valor(campo);
   }
   var hojas = d.querySelectorAll('.hoja');
   for (var i = 0; i < hojas.length; i++) (function (h) {
@@ -1966,6 +1985,11 @@ const SCRIPT_FORMULARIO = `<script>
       var sin = f.querySelector('.fm-sin-js'), con = f.querySelector('.fm-con-js');
       sin.parentNode.removeChild(sin);
       con.hidden = false;
+      var elegibles = con.querySelectorAll('.fm-campo');
+      for (var p = 0; p < elegibles.length; p++) if (elegibles[p].querySelector('.fm-com')) (function (campo) {
+        campo.addEventListener('change', function () { comentario(campo); });
+        comentario(campo);
+      })(elegibles[p]);
     }
     var cierres = h.querySelectorAll('.hoja-velo, .hoja-x');
     for (var j = 0; j < cierres.length; j++) cierres[j].addEventListener('click', function (e) { e.preventDefault(); cerrar(); });
@@ -1980,8 +2004,8 @@ const SCRIPT_FORMULARIO = `<script>
         marcar(c, mal);
         if (mal && !primero) primero = c.querySelector('input, select, textarea');
         if (v) {
-          var et = c.getAttribute('data-et');
-          lineas.push({ pos: +c.getAttribute('data-pos'), txt: '\\u2022 *' + (/[?:]$/.test(et) ? et : et + ':') + '* ' + legible(c.getAttribute('data-tipo'), v) });
+          var et = c.getAttribute('data-et'), nota = c.querySelector('.fm-nota'), mas = nota ? nota.value.replace(/^\\s+|\\s+$/g, '') : '';
+          lineas.push({ pos: +c.getAttribute('data-pos'), txt: '\\u2022 *' + (/[?:]$/.test(et) ? et : et + ':') + '* ' + legible(c.getAttribute('data-tipo'), v) + (mas ? ' (' + mas + ')' : '') });
         }
       }
       if (primero) { primero.focus(); return; }
@@ -1993,7 +2017,7 @@ const SCRIPT_FORMULARIO = `<script>
       a.target = '_blank'; a.rel = 'noopener';
       d.body.appendChild(a); a.click(); d.body.removeChild(a);
       f.reset();
-      for (var q = 0; q < campos.length; q++) marcar(campos[q], false);
+      for (var q = 0; q < campos.length; q++) { marcar(campos[q], false); comentario(campos[q]); }
       cerrar();
     });
   })(hojas[i]);
