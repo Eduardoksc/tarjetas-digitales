@@ -493,7 +493,7 @@ Una tarjeta impresa no se corrige, **el enlace sí**. Por eso todo QR y NFC llev
 - **Negocios:** solo clientes reales. Su id es el número del QR impreso (ej. `015`).
 - **Negocios prueba:** las muestras para vender. Su id es un nombre (ej. `demo-barberia`), nunca un número. Así un QR vendido nunca cae sobre una muestra.
 
-En la hoja, **Tarjetas → Nueva prueba** crea una muestra. Cuando la vendas, ábrela con **Editar negocio**, toca **Pasar a producción…** y escribe el número del QR: la fila pasa a Negocios con sus fotos y el panel empieza a contar desde ese día. Después usa **Guardar y publicar ahora**. **No le cambies el dueño a un número ya usado:** las visitas, los sellos y los cumpleaños quedan guardados con ese número.
+En la hoja, **Tarjetas → Nueva prueba** crea una muestra. Cuando la vendas, ábrela con **Editar negocio**, toca **Pasar a producción…** y escribe el número del QR: la fila pasa a Negocios con sus fotos y el panel empieza a contar desde ese día. Las claves del panel y de la caja cambian: entrega los enlaces nuevos. Después usa **Guardar y publicar ahora**. **No le cambies el dueño a un número ya usado:** las visitas, los sellos y los cumpleaños quedan guardados con ese número.
 
 **Dar de alta o editar un negocio con el formulario.** En la hoja, **Tarjetas → Nuevo negocio (cliente)** abre una ventana con 5 secciones: datos básicos, botones (WhatsApp, pagos, catálogo, hasta 6 botones más y el orden), contenido (reseñas, Wi-Fi y redes), fidelización (premios, cumpleaños y claves, con botón **Generar**) y revisar y publicar. Trae el siguiente id libre y empieza **pausado**, como borrador.
 

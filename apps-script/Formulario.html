@@ -504,7 +504,7 @@ $('#btnProduccion').onclick = function () {
   google.script.run
     .withSuccessHandler(function (id) {
       b.disabled = false;
-      mensaje('Listo: ahora es el cliente ' + id + '. Revisa los datos y usa "Guardar y publicar ahora".', 'bien');
+      mensaje('Listo: ahora es el cliente ' + id + '. Sus claves de panel y caja son nuevas: entrega los enlaces nuevos. Revisa los datos y usa "Guardar y publicar ahora".', 'bien');
       cargar(id);
     })
     .withFailureHandler(function (e) { b.disabled = false; mensaje(e.message, 'mal'); })

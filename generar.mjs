@@ -2182,15 +2182,19 @@ const vistos = new Set();
 let pausados = 0;
 const pausadosLista = [];
 
-// Primero los negocios en producción: si un id se repite en las pruebas, gana el de producción
+// Primero los negocios en producción: si un id se repite en las pruebas, gana el de producción, aunque su fila tenga errores
+const idsProduccion = new Set(filasNegocios.map(({ fila }) => (fila.id ?? '').trim().toLowerCase()).filter(Boolean));
 for (const { fila, num, prueba } of [...filasNegocios, ...filasPruebas.map((f) => ({ ...f, prueba: true }))]) {
   const donde = prueba ? `${num} de ${PESTANAS.pruebas}` : num;
   const idFila = (fila.id ?? '').trim().toLowerCase();
-  if (idFila && vistos.has(idFila)) {
+  if (idFila && (vistos.has(idFila) || (prueba && idsProduccion.has(idFila)))) {
     avisar(`Fila ${donde}: el id "${idFila}" está repetido. Se usa solo la primera fila${prueba ? ' (manda la pestaña Negocios)' : ''}.`);
     continue;
   }
-  if (prueba && /^\d+$/.test(idFila)) avisar(`Fila ${donde}: los ids con solo números son para negocios vendidos (los QR impresos). Usa un nombre, como demo-${idFila}.`);
+  if (prueba && /^\d+$/.test(idFila)) {
+    avisar(`Fila ${donde}: los ids con solo números son para negocios vendidos (los QR impresos). Usa un nombre, como demo-${idFila}. Se omite.`);
+    continue;
+  }
   const n = await prepararNegocio(fila, donde);
   if (!n) continue;
   n.prueba = !!prueba;

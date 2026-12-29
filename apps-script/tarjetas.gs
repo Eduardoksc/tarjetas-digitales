@@ -246,7 +246,7 @@ function guardarNegocio(datos, publicar) {
 
 /**
  * Pasa una prueba a la pestaña Negocios con el número del QR vendido (idNuevo). Copia los valores por encabezado,
- * borra la fila de la prueba y conserva sus fotos: las de su carpeta siguen sirviendo ("demo-malva/logo").
+ * pone claves nuevas, borra la fila de la prueba y conserva sus fotos: las de su carpeta siguen sirviendo ("demo-malva/logo").
  */
 function pasarAProduccion(idPrueba, idNuevo) {
   const bloqueo = LockService.getDocumentLock();
@@ -269,6 +269,10 @@ function pasarAProduccion(idPrueba, idNuevo) {
     cabO.forEach(function (c, j) { if (c && !/^enlace_/.test(c)) datos[c] = valores[j]; });
     datos.id = idNuevo;
     datos.contar_desde = Utilities.formatDate(new Date(), 'America/Bogota', 'yyyy-MM-dd'); // el panel ignora lo anterior
+    // Claves nuevas: las de la prueba pudieron verse en demostraciones
+    ['clave_panel', 'clave_caja'].forEach(function (c) {
+      if (String(datos[c] || '').trim()) datos[c] = Utilities.getUuid().replace(/-/g, '').slice(0, 20);
+    });
     const imagenes = listarImagenes() || [];
     ['logo', 'portada'].forEach(function (tipo) {
       if (imagenes.some(function (n) { return n.indexOf(idPrueba + '/' + tipo + '.') === 0; })) datos[tipo] = idPrueba + '/' + tipo;
