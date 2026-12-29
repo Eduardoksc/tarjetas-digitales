@@ -46,7 +46,6 @@ Solo se venden **dos programas**: premios por visitas o compras, y descuento en 
 | S9 | Siguiente auditoría (perfil `standard`) con lo que quedó sin revisar: URLs viejas de cada despliegue de Cloudflare con claves revocadas, claves en texto plano en la hoja compartida, `_routes.json` y cabeceras. | Claude | Pendiente |
 | S10 | Que las huellas de las claves (`panel.json`, `caja.json`) no sean archivos públicos: guardarlas en una variable o en la base de Cloudflare, para que no queden a la vista si se acaba el cupo diario ("fail open") ni en la copia de GitHub Pages. | Claude | Pendiente |
 | S11 | **Volver privada la hoja:** el robot la lee con una cuenta de servicio de Google (llave en los secretos de GitHub) y la hoja deja de estar compartida por enlace y publicada en la web, donde cualquiera con el enlace ve las claves. Pospuesto por Eduardo el 30 nov 2026. | Claude + Eduardo | En sprint 3 |
-| B44 | **Subir logo y portada desde el formulario**, sin pasar por la carpeta `logos/` ni por "Subir imágenes". Hoy el robot solo ve las imágenes que ya están en GitHub. Las fotos ya van en una carpeta por negocio (B46), así que solo falta el botón. Propuesta: el formulario guarda la foto en una carpeta de Google Drive y el robot la descarga, con una copia de respaldo por si Drive falla. El token de la hoja sigue solo con permiso de Actions (S2). Diseñar junto con S11, porque los dos cambian cómo lee el robot los datos de Google. | Claude + Eduardo | Pendiente |
 | W1 | Con portada, la foto lleva `fetchpriority="high"` (es lo más grande de la página); sin portada, el logo. | Claude | Pendiente |
 | W2 | La hoja del formulario no arrastra la página de atrás al desplazarse (`overscroll-behavior: contain`). | Claude | Pendiente |
 | D0 | Preparar Hallmark: ~~copiarla a `.claude\skills`~~ (hecho el 22 nov 2026), instalar `puppeteer-core` solo para las capturas y agregar `.hallmark/` a `.gitignore`. | Claude | En parte |
@@ -92,6 +91,7 @@ Lo que se termine en cada sprint baja aquí, con la fecha.
 
 | # | Tarea | Fecha |
 |---|---|---|
+| B44 | Botones **Subir logo** y **Subir portada** en el formulario: la foto va a Google Drive y el robot la descarga, con copia de respaldo. Ya no hay que crear carpetas (fuera del sprint, a pedido de Eduardo). Falta probarlo en la hoja real | 29 dic 2026 |
 | B47 | Formulario: sin lista de fotos (muestra si la carpeta del negocio ya las tiene) y botones Copiar en los enlaces de tarjeta, panel y caja (fuera del sprint, a pedido de Eduardo) | 29 dic 2026 |
 | B45 | Pestaña "Negocios prueba" para las muestras, con ids de nombre; los números quedan solo para QR vendidos. Menú "Nueva prueba" y botón "Pasar a producción" (fuera del sprint, a pedido de Eduardo) | 29 dic 2026 |
 | B46 | Fotos en una carpeta por negocio, `logos/<id>/logo` y `portada`, sin escribir el nombre en la hoja (fuera del sprint, a pedido de Eduardo) | 29 dic 2026 |

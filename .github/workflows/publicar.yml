@@ -37,8 +37,20 @@ jobs:
           cache: npm
       - name: Instalar la herramienta de imágenes (recorta y ajusta los logos)
         run: npm ci --no-audit --no-fund
+      # Fotos subidas desde el formulario (Google Drive): copia de respaldo, para no bajarlas cada 10 minutos
+      - name: Traer las fotos ya descargadas de Drive
+        id: fotos
+        uses: actions/cache/restore@v5
+        continue-on-error: true
+        with:
+          path: .fotos-drive
+          key: fotos-drive-sin-coincidencia
+          restore-keys: fotos-drive-
       - name: Crear las páginas desde la hoja
-        run: node generar.mjs
+        id: crear
+        run: |
+          node generar.mjs
+          echo "fotos=$(ls .fotos-drive 2>/dev/null | sort | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
         env:
           SHEET_ID: ${{ vars.SHEET_ID }}
           SHEET_GID: ${{ vars.SHEET_GID }}
@@ -49,6 +61,14 @@ jobs:
           PIE_URL: ${{ vars.PIE_URL }}
           SITIO_URL: ${{ vars.SITIO_URL }}
           CONTADOR_URL: ${{ vars.CONTADOR_URL }}
+
+      - name: Guardar las fotos de Drive para la próxima vez
+        if: hashFiles('.fotos-drive/**') != '' && steps.fotos.outputs.cache-matched-key != format('fotos-drive-{0}', steps.crear.outputs.fotos)
+        uses: actions/cache/save@v5
+        continue-on-error: true
+        with:
+          path: .fotos-drive
+          key: fotos-drive-${{ steps.crear.outputs.fotos }}
 
       # Huella de todo lo construido. Si es igual a la última publicada, no hace falta publicar.
       # Incluye si Cloudflare está configurado, para publicar apenas se agreguen sus secretos.

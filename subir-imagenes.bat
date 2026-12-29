@@ -30,7 +30,6 @@ if errorlevel 1 goto error
 
 echo.
 echo Listo. Ya estan en GitHub.
-echo En un minuto aparecen en las listas del formulario: cierralo y vuelvelo a abrir.
 echo El robot tambien las publica en las tarjetas en unos minutos.
 goto fin
 

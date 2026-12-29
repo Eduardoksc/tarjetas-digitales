@@ -61,8 +61,12 @@
   .btn.pri { background: #1a73e8; border-color: #1a73e8; color: #fff; }
   .btn:disabled { opacity: .6; cursor: wait; }
   .oculto { display: none !important; }
-  .foto { margin: 0 0 4px; }
-  .foto b { font-weight: 500; color: #b06000; }
+  .fotos { display: flex; gap: 16px; }
+  .foto { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: center; }
+  .foto img { flex: none; width: 88px; height: 72px; object-fit: contain; border: 1px solid #dadce0; border-radius: 8px; background: #f1f3f4; }
+  .foto div { min-width: 0; }
+  .foto span, .foto b { display: block; }
+  .foto b { font-weight: 500; color: #b06000; margin: 2px 0 6px; overflow-wrap: anywhere; }
   .foto b.hay { color: #137333; }
   .enl { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
   .enl span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -114,11 +118,13 @@
       <label class="c"><span>Lienzo de fondo</span><select data-c="lienzo"><option value="">Ninguno</option><option value="formas">Formas</option><option value="puntos">Puntos</option><option value="arcos">Arcos</option></select></label>
     </div>
     <div class="caja" style="margin-top:12px">
-      <h3>Fotos <span class="sp"></span><button type="button" class="mini" id="revisarFotos">Volver a revisar</button></h3>
+      <h3>Fotos</h3>
       <input type="hidden" data-c="logo"><input type="hidden" data-c="portada">
-      <p class="foto">Logo: <b id="foto_logo"></b></p>
-      <p class="foto">Portada (foto de arriba): <b id="foto_portada"></b></p>
-      <p class="ayuda" id="ayudaImagenes" style="margin:8px 0 0"></p>
+      <div class="fotos">
+        <div class="foto"><img id="ver_logo" class="oculto" alt=""><div><span>Logo</span><b id="foto_logo"></b><button type="button" class="mini" id="subir_logo">Subir logo</button> <button type="button" class="mini rojo oculto" id="quitar_logo">Quitar</button></div><input type="file" id="archivo_logo" accept="image/png,image/jpeg,image/webp" hidden></div>
+        <div class="foto"><img id="ver_portada" class="oculto" alt=""><div><span>Portada (foto de arriba)</span><b id="foto_portada"></b><button type="button" class="mini" id="subir_portada">Subir portada</button> <button type="button" class="mini rojo oculto" id="quitar_portada">Quitar</button></div><input type="file" id="archivo_portada" accept="image/png,image/jpeg,image/webp" hidden></div>
+      </div>
+      <p class="ayuda" style="margin:10px 0 0">Elige la foto de tu computador, con cualquier nombre (JPG, PNG o WEBP). Sale en la tarjeta después de "Guardar y publicar ahora".</p>
     </div>
   </section>
 
@@ -316,7 +322,7 @@ function llenarCombo(input) {
   }
 }
 
-var estado = { esNuevo: true, id: '', columnas: [], extras: [], orden: [], sitio: 'https://t.fides-link.com', negocios: [] };
+var estado = { esNuevo: true, id: '', columnas: [], extras: [], orden: [], sitio: 'https://t.fides-link.com', negocios: [], subiendo: {}, previa: {} };
 var uid = 0;
 var $ = function (s, r) { return (r || document).querySelector(s); };
 var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -493,39 +499,100 @@ function pintarOrden() {
   });
 }
 
-// Fotos: cada negocio usa solo las de su carpeta (logos/<id>/logo.* y portada.*). Aquí se ve si ya están en GitHub.
-// La columna de la hoja se respeta si apunta a otra foto que existe (ej. una prueba que pasó a producción: "demo-malva/logo").
+// Fotos. Orden del robot: 1) la subida aquí (la columna guarda su enlace de Drive), 2) la de logos/<id>/ en GitHub,
+// 3) otra foto que diga la columna (ej. una prueba que pasó a producción: "demo-malva/logo").
+var RE_DRIVE = /^https:\/\/drive\.google\.com\/file\/d\/([\w-]+)/;
+var FOTOS_GITHUB = 'https://raw.githubusercontent.com/Eduardoksc/tarjetas-digitales/main/logos/';
 function fotoDe(tipo) {
-  var id = v('id').toLowerCase(), col = v(tipo), c = col.toLowerCase();
+  var id = v('id').toLowerCase(), col = v(tipo), c = col.toLowerCase(), d = col.match(RE_DRIVE);
+  if (d) return { texto: '✔ Subida', ver: 'https://drive.google.com/thumbnail?sz=w300&id=' + d[1], drive: true };
   function buscar(f) { return LISTAS.imagenes.filter(f)[0]; }
-  var propia = buscar(function (n) { return n.toLowerCase().indexOf(id + '/' + tipo + '.') === 0; });
-  if (propia) return '✔ ' + propia;
-  var otra = c && buscar(function (n) { n = n.toLowerCase(); return n === c || n.replace(/\.[^.\/]+$/, '') === c; });
-  if (otra) return '✔ usa ' + otra;
-  return tipo === 'logo' && /^https?:/.test(c) ? '✔ usa un enlace' : '';
+  var f = buscar(function (n) { return n.toLowerCase().indexOf(id + '/' + tipo + '.') === 0; }) ||
+    (c && buscar(function (n) { n = n.toLowerCase(); return n === c || n.replace(/\.[^.\/]+$/, '') === c; }));
+  if (f) return { texto: '✔ ' + f, ver: FOTOS_GITHUB + f.split('/').map(encodeURIComponent).join('/') };
+  return tipo === 'logo' && /^https?:/.test(c) ? { texto: '✔ Usa un enlace', ver: col } : null;
 }
 function fotosDelNegocio() {
-  var id = v('id').toLowerCase(), carpeta = 'logos/' + (/^[a-z0-9][a-z0-9-]*[a-z0-9]$/.test(id) ? id : 'el-id-del-negocio') + '/';
-  [['logo', 'sin logo se muestra la inicial del nombre'], ['portada', 'es opcional']].forEach(function (t) {
-    var f = fotoDe(t[0]), el = $('#foto_' + t[0]);
-    el.textContent = estado.sinFotos ? 'No pude leer GitHub' : f || 'Falta (' + t[1] + ')';
-    el.classList.toggle('hay', !!f && !estado.sinFotos);
+  ['logo', 'portada'].forEach(function (tipo) {
+    var f = fotoDe(tipo), el = $('#foto_' + tipo), img = $('#ver_' + tipo), url = f ? f.ver : '';
+    if (estado.subiendo[tipo]) return;
+    if (f && estado.previa[tipo] && estado.previa[tipo].col === v(tipo)) url = estado.previa[tipo].datos; // recién subida
+    el.textContent = f ? f.texto : estado.sinFotos ? 'No pude revisar las fotos de GitHub' : tipo === 'logo' ? 'Sin logo: se muestra la inicial' : 'Sin portada (es opcional)';
+    el.classList.toggle('hay', !!f);
+    img.onerror = function () { img.classList.add('oculto'); };
+    img.classList.toggle('oculto', !url);
+    if (url) { if (img.getAttribute('src') !== url) img.src = url; } else img.removeAttribute('src');
+    $('#subir_' + tipo).textContent = (f ? 'Cambiar ' : 'Subir ') + tipo;
+    $('#quitar_' + tipo).classList.toggle('oculto', !(f && f.drive));
   });
-  $('#ayudaImagenes').textContent = 'Para poner o cambiar una foto: guárdala en tu computador en la carpeta ' + carpeta + ' con el nombre "logo" o "portada", dale doble clic a "Subir imágenes" y, un minuto después, toca "Volver a revisar".';
 }
-$('#revisarFotos').onclick = function () {
-  var b = this;
-  b.disabled = true;
-  b.textContent = 'Revisando…';
-  function fin(lista) {
-    b.disabled = false;
-    b.textContent = 'Volver a revisar';
-    if (lista) LISTAS.imagenes = lista;
-    estado.sinFotos = !lista;
+
+// Reduce la foto en el navegador (así pesa poco y pierde la ubicación que guardan los celulares)
+function reducirFoto(archivo, tipo, listo, falla) {
+  var url = URL.createObjectURL(archivo), img = new Image();
+  img.onerror = function () { URL.revokeObjectURL(url); falla('No pude abrir esa foto. Usa un archivo JPG, PNG o WEBP.'); };
+  img.onload = function () {
+    var max = tipo === 'logo' ? 1200 : 1800, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    var c = document.createElement('canvas'), x = c.getContext('2d');
+    c.width = Math.max(1, Math.round(img.naturalWidth * k));
+    c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    x.drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    var transparente = false;
+    if (tipo === 'logo') for (var p = x.getImageData(0, 0, c.width, c.height).data, i = 3; i < p.length; i += 4) if (p[i] < 250) { transparente = true; break; }
+    if (!transparente) { // JPG no tiene transparencia: sin fondo blanco saldría negro
+      x.globalCompositeOperation = 'destination-over';
+      x.fillStyle = '#fff';
+      x.fillRect(0, 0, c.width, c.height);
+    }
+    listo(transparente ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.9));
+  };
+  img.src = url;
+}
+function pintarSubida() {
+  var ocupado = estado.subiendo.logo || estado.subiendo.portada;
+  $('#btnGuardar').disabled = $('#btnPublicar').disabled = $('#btnProduccion').disabled = $('#elegir').disabled = !!ocupado; // no guardar sin la foto
+}
+['logo', 'portada'].forEach(function (tipo) {
+  var entrada = $('#archivo_' + tipo), boton = $('#subir_' + tipo);
+  boton.onclick = function () { entrada.click(); };
+  entrada.onchange = function () {
+    var archivo = entrada.files[0];
+    entrada.value = '';
+    if (!archivo) return;
+    function fin(error) {
+      estado.subiendo[tipo] = false;
+      boton.disabled = false;
+      pintarSubida();
+      fotosDelNegocio();
+      if (error) mensaje(error, 'mal');
+    }
+    if (!/^image\/(png|jpeg|webp)$/.test(archivo.type)) return mensaje('Esa foto no sirve: usa un archivo JPG, PNG o WEBP.', 'mal');
+    if (archivo.size > 25 * 1024 * 1024) return mensaje('La foto pesa más de 25 MB. Usa una más liviana.', 'mal');
+    estado.subiendo[tipo] = true;
+    boton.disabled = true;
+    pintarSubida();
+    $('#foto_' + tipo).textContent = 'Subiendo…';
+    reducirFoto(archivo, tipo, function (datos) {
+      google.script.run
+        .withSuccessHandler(function (enlace) {
+          poner(tipo, enlace);
+          estado.previa[tipo] = { col: enlace, datos: datos };
+          fin();
+          mensaje('Foto subida. Toca "Guardar y publicar ahora" para verla en la tarjeta.', 'bien');
+        })
+        .withFailureHandler(function (e) {
+          fin(/permis|autoriz|authoriz/i.test(e.message) ? 'Falta dar permiso a Google Drive: cierra esta ventana, abre otra vez el menú Tarjetas y acepta el permiso.' : 'No se pudo subir la foto: ' + e.message);
+        })
+        .subirFoto(v('id'), tipo, datos);
+    }, fin);
+  };
+  $('#quitar_' + tipo).onclick = function () {
+    poner(tipo, '');
     fotosDelNegocio();
-  }
-  google.script.run.withSuccessHandler(fin).withFailureHandler(function () { fin(null); }).listarImagenes();
-};
+    mensaje('Foto quitada. Guarda para que se aplique.');
+  };
+});
 
 // Enlaces para el cliente, con botón Copiar. Salen apenas hay clave; abren cuando se guarda y se publica.
 function filaEnlace(nombre, url) {
@@ -591,6 +658,7 @@ function llenar(r) {
   // Imágenes de logos/
   LISTAS.imagenes = r.imagenes || [];
   estado.sinFotos = !r.imagenes;
+  estado.previa = {};
   $$('main [data-lista]').forEach(armarCombo);
   // Selector: solo los de la misma pestaña (clientes o pruebas)
   estado.prueba = r.datos ? r.esPrueba : PRUEBA_INICIAL;

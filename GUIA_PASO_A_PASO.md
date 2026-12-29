@@ -55,7 +55,7 @@ Pestaña **Negocios**, fila 1 con estos encabezados (el orden no importa; solo a
 | `nombre` | Nombre del negocio | Sí |
 | `slogan` | Frase corta bajo el nombre | No |
 | `color` | Color del negocio, ej. `#B83A5B` | No |
-| `logo` | Nombre del archivo en la carpeta `logos`, ej. `logo004.png` | No |
+| `logo` | La llena sola el formulario al tocar **Subir logo**. Vacía, el robot usa la foto `logo` de la carpeta del negocio, si existe | No |
 | `logo_fondo` | `blanco`, `oscuro` o `sin` | No |
 | `logo_forma` | `circulo` o `cuadrado` | No |
 | `titular` | Frase grande de arriba. Vacío = "Nos encantó verte." (máx. unas 30 letras) | No |
@@ -76,7 +76,7 @@ Pestaña **Negocios**, fila 1 con estos encabezados (el orden no importa; solo a
 | `boton5_…` a `boton9_…` | Más botones extra, con las mismas tres columnas. Crea solo las columnas que vayas a usar. El máximo es `boton9` | No |
 | `orden_botones` | El orden de los botones cuadrados | No |
 | `estilo` | Vacío = diseño normal; `premium` = negro y oro | No |
-| `portada` | Déjala vacía: el robot usa la foto `portada` de la carpeta del negocio (ej. `logos/005/portada.jpg`). Va arriba, en grande. El robot la recorta y la aligera | No |
+| `portada` | La llena sola el formulario al tocar **Subir portada**. Vacía, el robot usa la foto `portada` de la carpeta del negocio, si existe. Va arriba, en grande. El robot la recorta y la aligera | No |
 | `wifi_red`, `wifi_clave` | Nombre y clave del Wi-Fi para clientes. Aparece un botón "Wi-Fi gratis" que muestra los datos al tocarlo | No |
 | `nombre_en_logo` | `si` si el logo ya trae el nombre escrito: así no se repite debajo | No |
 | `instagram`, `facebook`, `tiktok`, `youtube`, `x`, `telegram` | El usuario (`@minegocio`) o el enlace completo de cada red. Salen como círculos con el ícono al final de la página | No |
@@ -482,9 +482,9 @@ Una tarjeta impresa no se corrige, **el enlace sí**. Por eso todo QR y NFC llev
 
 ## Cómo agregar un negocio nuevo (5 minutos)
 
-1. En la carpeta `logos/` del proyecto, crea una carpeta con el id del negocio (ej. `logos/015/`), guarda ahí las fotos con los nombres `logo` y `portada`, y dale doble clic a **Subir imágenes** en el escritorio.
-2. En la hoja agrega una fila: el siguiente `id`, `activo`, nombre, color, logo y enlaces.
-3. Espera unos minutos, o presiona **Publicar ahora**.
+1. En la hoja, **Tarjetas → Nuevo negocio (cliente)**.
+2. Llena los datos, sube las fotos con **Subir logo** y **Subir portada**, y pon el estado en **Activo**.
+3. Toca **Guardar y publicar ahora** y espera el **✔ Publicado**.
 4. Abre `tudominio.co/004` en tu celular y **pruébalo antes de entregar**: reseña, catálogo, WhatsApp y los demás botones.
 5. Genera el QR de ese enlace.
 
@@ -497,9 +497,11 @@ En la hoja, **Tarjetas → Nueva prueba** crea una muestra. Cuando la vendas, á
 
 **Dar de alta o editar un negocio con el formulario.** En la hoja, **Tarjetas → Nuevo negocio (cliente)** abre una ventana con 5 secciones: datos básicos, botones (WhatsApp, pagos, catálogo, hasta 6 botones más y el orden), contenido (reseñas, Wi-Fi y redes), fidelización (premios, cumpleaños y claves, con botón **Generar**) y revisar y publicar. Trae el siguiente id libre y empieza **pausado**, como borrador.
 
-1. Si el negocio tiene logo o portada, crea la carpeta `logos/<id>/` (ej. `logos/015/`), guárdalos con los nombres **logo** y **portada** (da igual si son `.jpg`, `.png` o `.webp`) y dale doble clic a **Subir imágenes** en el escritorio. El robot los encuentra solo: no hay que escribir nada en la hoja. En el formulario, la caja **Fotos** muestra ✔ cuando ya están en GitHub: espera un minuto y toca **Volver a revisar**. Ya no hay una lista para elegir fotos, porque cada negocio usa solo las de su carpeta. Para cambiar una foto, reemplaza el archivo; deja un solo `logo` y una sola `portada` por carpeta.
+1. En **Datos básicos**, caja **Fotos**, toca **Subir logo** o **Subir portada** y elige la foto de tu computador, con cualquier nombre (JPG, PNG o WEBP). No hay que crear carpetas. Para cambiarla, toca **Cambiar**; para quitar una foto subida, **Quitar**. La tarjeta la muestra cuando guardas y se publica.
 
-   **Subir imágenes** (`subir-imagenes.bat`) sube solo la carpeta `logos/`: lo nuevo, lo cambiado y lo borrado. Si no hay nada nuevo, lo dice. Si falla, revisa el internet y vuelve a intentarlo.
+   La foto se guarda en la carpeta **Tarjetas - fotos** de tu Google Drive y queda visible para quien tenga su enlace: el robot la lee así. No borres esa carpeta ni dejes de compartir las fotos. La primera vez, Google pide un permiso para usar tu Drive.
+
+   **La forma anterior sigue sirviendo** (y es la única para logos SVG): guarda las fotos en `logos/<id>/`, con el id exacto del negocio, los nombres `logo` y `portada`, y dale doble clic a **Subir imágenes** en el escritorio. Si hay una foto subida con el formulario, manda esa. **Subir imágenes** (`subir-imagenes.bat`) sube solo la carpeta `logos/`: lo nuevo, lo cambiado y lo borrado. Si no hay nada nuevo, lo dice. Si falla, revisa el internet y vuelve a intentarlo.
 2. Llena las secciones. Los contadores avisan si un texto es muy largo.
 3. En **Revisar y publicar**, lo marcado con ✖ hay que corregirlo; lo marcado con ⚠ es un consejo.
 4. **Guardar** escribe la fila (el robot la publica en unos 10 minutos si está activa). **Guardar y publicar ahora** además le pide al robot que publique ya.
@@ -566,7 +568,8 @@ Crea la carpeta `dist` con las páginas y muestra los avisos en español. Abre `
 | "Falta la dirección de la hoja" | No existen las variables | Paso 4 (pestaña **Variables**, no Secrets) |
 | Sale "Esta tarjeta no está disponible" | El enlace no coincide con un `id`, o el `id` perdió los ceros | Formato de la columna `id` como texto sin formato; vuelve a ejecutar el robot |
 | Un negocio no aparece | Estado distinto de `activo`, o la fila tiene errores | Mira los ⚠ en el paso "Crear las páginas desde la hoja" |
-| El logo no se ve, sale la inicial | La foto no está en la carpeta del negocio, no se llama `logo`, o no se ha subido a GitHub | Debe estar en `logos/<id>/` con el nombre `logo` (ej. `logos/015/logo.png`). Después, doble clic a **Subir imágenes** |
+| El logo no se ve, sale la inicial | No se ha subido la foto, falta publicar, o la carpeta en `logos/` no se llama igual que el id | En **Editar negocio**, toca **Subir logo** y luego **Guardar y publicar ahora** |
+| Al subir una foto dice "Falta dar permiso a Google Drive" | Google todavía no autorizó la hoja | Cierra la ventana, abre otra vez el menú **Tarjetas** y acepta el permiso |
 | Aviso "… no sirve. Usa una página, un teléfono o un correo" | En `botonN_url` hay un número incompleto, un correo mal escrito, otro tipo de enlace o un enlace con usuario y clave | Corrígelo como en "Llamar y correo" |
 | Un botón no abre la página correcta | En la celda quedó un texto (ej. "Sedes") en vez de un enlace | Pega el enlace, o usa Insertar → Vínculo; el robot avisa con ⚠ si no es un enlace válido |
 | El logo se ve borroso | El archivo es muy pequeño | Pide un SVG o un PNG de más de 800 px |

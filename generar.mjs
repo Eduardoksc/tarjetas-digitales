@@ -664,21 +664,77 @@ function buscarLogo(nombre, carpeta = '') {
   return archivo ? (carpeta ? `${carpeta}/${archivo}` : archivo) : null;
 }
 
-// Foto de un negocio (tipo: 'logo' o 'portada'). Manda la carpeta del negocio, logos/<id>/logo.* o logos/<id>/portada.*;
-// si no hay, lo que diga la columna: un archivo de logos/ o "carpeta/archivo" (ej. "demo-malva/logo").
-function buscarFoto(id, tipo, valor) {
-  const propia = buscarLogo(tipo, id);
-  if (propia) return propia;
+// Fotos subidas con el botón "Subir foto" del formulario (B44): la columna trae el enlace de Google Drive.
+// Cada subida crea un archivo nuevo en Drive, así que una foto ya descargada no cambia: se guarda en FOTOS_DRIVE
+// (en GitHub, en la caché del robot) y sirve de respaldo si Drive falla.
+const FOTOS_DRIVE = '.fotos-drive';
+const DRIVE_BASE = process.env.DRIVE_BASE ?? 'https://drive.google.com'; // solo se cambia para pruebas
+const FOTO_MAX_BYTES = 10 * 1024 * 1024;
+const fotosUsadas = new Set();
+const idDrive = (valor) => valor.match(/^https:\/\/drive\.google\.com\/(?:file\/d\/|(?:open|uc)\?(?:[\w=&]*&)?id=)([\w-]{20,100})(?:[/?&#]|$)/)?.[1] ?? null;
+
+// El tipo sale del contenido, no del nombre. Solo fotos: nunca SVG ni una página web de Drive
+function tipoDeFoto(b) {
+  if (b.length > 12 && b.readUInt32BE(0) === 0x89504e47) return '.png';
+  if (b.length > 12 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return '.jpg';
+  if (b.length > 12 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return '.webp';
+  return null;
+}
+
+async function fotoDeDrive(clave, etiqueta, tipo) {
+  const guardada = ['.png', '.jpg', '.webp'].map((ext) => clave + ext).find((f) => existsSync(`${FOTOS_DRIVE}/${f}`));
+  if (guardada) {
+    fotosUsadas.add(guardada);
+    return `${FOTOS_DRIVE}/${guardada}`;
+  }
+  let motivo;
+  for (let intento = 1; intento <= 3; intento++) {
+    try {
+      const res = await fetch(`${DRIVE_BASE}/uc?export=download&id=${clave}`, { redirect: 'follow', signal: AbortSignal.timeout(20000) });
+      if (!res.ok) throw new Error('Drive respondió ' + res.status);
+      if (Number(res.headers.get('content-length')) > FOTO_MAX_BYTES) throw new Error('pesa más de 10 MB');
+      const datos = Buffer.from(await res.arrayBuffer());
+      if (datos.length > FOTO_MAX_BYTES) throw new Error('pesa más de 10 MB');
+      const ext = tipoDeFoto(datos);
+      if (!ext) throw new Error('no es una foto JPG, PNG o WEBP, o no está compartida por enlace');
+      await mkdir(FOTOS_DRIVE, { recursive: true });
+      await writeFile(`${FOTOS_DRIVE}/${clave}${ext}`, datos);
+      fotosUsadas.add(clave + ext);
+      return `${FOTOS_DRIVE}/${clave}${ext}`;
+    } catch (e) {
+      motivo = e.message;
+      if (intento < 3) await new Promise((r) => setTimeout(r, intento * 1500));
+    }
+  }
+  avisar(`${etiqueta}: no pude descargar de Google Drive la foto de ${tipo} (${motivo}). Súbela de nuevo desde el formulario.`);
+  return null;
+}
+
+// Borra las copias de fotos que ya no usa ninguna tarjeta
+async function limpiarFotosDrive() {
+  if (!existsSync(FOTOS_DRIVE)) return;
+  for (const f of readdirSync(FOTOS_DRIVE)) if (!fotosUsadas.has(f)) await rm(`${FOTOS_DRIVE}/${f}`, { force: true });
+}
+
+// Foto de un negocio (tipo: 'logo' o 'portada'): devuelve la ruta del archivo o null. Orden:
+// 1) la que se subió con el formulario (enlace de Drive en la columna);
+// 2) la carpeta del negocio, logos/<id>/logo.* o logos/<id>/portada.*;
+// 3) lo que diga la columna: un archivo de logos/ o "carpeta/archivo" (ej. "demo-malva/logo").
+async function buscarFoto(id, tipo, valor, etiqueta) {
+  const drive = idDrive(valor);
+  const subida = drive ? await fotoDeDrive(drive, etiqueta, tipo) : null;
+  if (subida) return subida;
   const [, carpeta = '', archivo] = valor.match(/^(?:([a-z0-9][a-z0-9-]*)\/)?([\w. -]+)$/i) ?? [];
-  return archivo ? buscarLogo(archivo, carpeta.toLowerCase()) : null;
+  const f = buscarLogo(tipo, id) ?? (archivo ? buscarLogo(archivo, carpeta.toLowerCase()) : null);
+  return f ? `${LOGOS_DIR}/${f}` : null;
 }
 
 // Foto de portada (opcional): se recorta a 900×500 y se comprime para que la página siga siendo liviana
 const PORTADA = { w: 900, h: 500, maxBytes: 70 * 1024 };
 async function prepararPortada(id, valor, etiqueta) {
   const v = (valor ?? '').trim();
-  const archivo = buscarFoto(id, 'portada', v);
-  if (!v && !archivo) return null;
+  const archivo = await buscarFoto(id, 'portada', v, etiqueta);
+  if (!archivo && (!v || idDrive(v))) return null; // si falló Drive, ya se avisó
   if (!archivo || !['.jpg', '.jpeg', '.png', '.webp'].includes(extname(archivo).toLowerCase())) {
     avisar(`${etiqueta}: no encontré la foto de portada (JPG, PNG o WEBP). Ponla en logos/${id}/ con el nombre portada. Se omite.`);
     return null;
@@ -688,7 +744,7 @@ async function prepararPortada(id, valor, etiqueta) {
     return null;
   }
   try {
-    const base = sharp(await readFile(`${LOGOS_DIR}/${archivo}`)).rotate().resize(PORTADA.w, PORTADA.h, { fit: 'cover', position: 'attention' });
+    const base = sharp(await readFile(archivo)).rotate().resize(PORTADA.w, PORTADA.h, { fit: 'cover', position: 'attention' });
     let datos;
     for (const calidad of [72, 62, 52]) {
       datos = await base.clone().jpeg({ quality: calidad, mozjpeg: true }).toBuffer();
@@ -736,8 +792,9 @@ async function escalaLogo(buffer, fondo) {
 
 async function prepararLogo(id, valor, etiqueta) {
   const v = (valor ?? '').trim();
-  const archivo = buscarFoto(id, 'logo', v);
+  const archivo = await buscarFoto(id, 'logo', v, etiqueta);
   if (!v && !archivo) return null;
+  if (!archivo && idDrive(v)) return 'error'; // si falló Drive, ya se avisó
 
   if (!archivo && /^https?:\/\//i.test(v)) {
     const u = urlSegura(v);
@@ -753,7 +810,7 @@ async function prepararLogo(id, valor, etiqueta) {
     return 'error';
   }
 
-  const ruta = `${LOGOS_DIR}/${archivo}`;
+  const ruta = archivo;
   const ext = extname(archivo).toLowerCase();
   await mkdir(`${SALIDA}/logos`, { recursive: true });
 
@@ -2290,6 +2347,7 @@ for (const n of pausadosLista) {
     await writeFile(`${SALIDA}/${carpeta}/index.html`, html);
   }
 }
+await limpiarFotosDrive();
 await writeFile(`${SALIDA}/accesos.json`, JSON.stringify(accesos));
 await writeFile(`${SALIDA}/404.html`, paginaSimple('Esta tarjeta no está disponible', 'Pídele al negocio que la revise o intenta de nuevo más tarde.'));
 await writeFile(`${SALIDA}/robots.txt`, 'User-agent: *\nDisallow: /\n');

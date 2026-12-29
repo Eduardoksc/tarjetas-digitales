@@ -171,6 +171,48 @@ function listarImagenes() {
   }
 }
 
+// ---------- Fotos ----------
+
+const CARPETA_FOTOS = 'Tarjetas - fotos'; // carpeta de tu Google Drive; se crea sola la primera vez
+
+/**
+ * Guarda en Drive la foto que manda el formulario (ya reducida, en base64) y devuelve su enlace, que va en la columna
+ * logo o portada. Solo esa foto queda visible para quien tenga el enlace; la carpeta sigue privada.
+ * Cada subida crea un archivo nuevo: el robot guarda copia de las que ya bajó.
+ */
+function subirFoto(id, tipo, datos) {
+  if (['logo', 'portada'].indexOf(tipo) < 0) throw new Error('Tipo de foto desconocido.');
+  const m = String(datos || '').match(/^data:image\/(png|jpeg);base64,([A-Za-z0-9+\/=]+)$/);
+  if (!m) throw new Error('La foto debe ser JPG, PNG o WEBP.');
+  if (m[2].length > 11000000) throw new Error('La foto pesa demasiado. Usa una de menos de 8 MB.');
+  const nombre = (String(id || '').toLowerCase().replace(/[^a-z0-9-]/g, '') || 'negocio') + '-' + tipo + '-' +
+    Utilities.formatDate(new Date(), 'America/Bogota', 'yyyyMMdd-HHmmss') + (m[1] === 'png' ? '.png' : '.jpg');
+  const archivo = carpetaFotos().createFile(Utilities.newBlob(Utilities.base64Decode(m[2]), 'image/' + m[1], nombre));
+  try {
+    archivo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (e) {
+    archivo.setTrashed(true);
+    throw new Error('Tu cuenta de Google no deja compartir la foto por enlace, y sin eso el robot no puede leerla.');
+  }
+  return 'https://drive.google.com/file/d/' + archivo.getId() + '/view';
+}
+
+function carpetaFotos() {
+  const props = PropertiesService.getScriptProperties();
+  const guardada = props.getProperty('CARPETA_FOTOS');
+  if (guardada) {
+    try {
+      const c = DriveApp.getFolderById(guardada);
+      if (!c.isTrashed()) return c;
+    } catch (e) {
+      // se borró: se crea otra
+    }
+  }
+  const nueva = DriveApp.createFolder(CARPETA_FOTOS);
+  props.setProperty('CARPETA_FOTOS', nueva.getId());
+  return nueva;
+}
+
 // ---------- Guardado ----------
 
 /**
@@ -276,6 +318,7 @@ function pasarAProduccion(idPrueba, idNuevo) {
     });
     const imagenes = listarImagenes() || [];
     ['logo', 'portada'].forEach(function (tipo) {
+      if (/^https:\/\/drive\.google\.com\//.test(datos[tipo] || '')) return; // subida con el formulario: sirve igual
       if (imagenes.some(function (n) { return n.indexOf(idPrueba + '/' + tipo + '.') === 0; })) datos[tipo] = idPrueba + '/' + tipo;
     });
 
