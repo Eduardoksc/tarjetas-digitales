@@ -202,12 +202,15 @@ function guardarNegocio(datos, publicar) {
       fila: fila,
       id: id,
       tarjeta: SITIO + '/' + id + '/',
-      panel: valorColumna(hoja, cab, fila, 'enlace_panel'),
-      caja: valorColumna(hoja, cab, fila, 'enlace_caja'),
+      panel: enlaceConClave(hoja, cab, fila, id, 'panel'),
+      caja: enlaceConClave(hoja, cab, fila, id, 'caja'),
       sinColumna: sinColumna,
       publicado: null,
     };
-    if (publicar) r.publicado = pedirPublicacion();
+    if (publicar) {
+      r.desde = new Date().toISOString(); // para saber cuándo termina (estadoPublicacion)
+      r.publicado = pedirPublicacion();
+    }
     return r;
   } finally {
     bloqueo.releaseLock();
@@ -219,11 +222,40 @@ function valorColumna(hoja, cab, fila, col) {
   return j < 0 ? '' : hoja.getRange(fila, j + 1).getDisplayValue();
 }
 
+// Enlace del panel o de la caja, armado con la clave guardada: no depende de que la fila tenga la fórmula enlace_*
+function enlaceConClave(hoja, cab, fila, id, cual) {
+  const clave = valorColumna(hoja, cab, fila, 'clave_' + cual).trim();
+  return clave ? SITIO + '/' + cual + '/' + id + '?k=' + encodeURIComponent(clave) : '';
+}
+
 // ---------- Publicar ----------
 
 function publicarAhora() {
   const r = pedirPublicacion();
   SpreadsheetApp.getUi().alert(r.mensaje);
+}
+
+// ¿Ya terminó la publicación pedida en "desde" (fecha ISO)? El formulario lo pregunta cada 10 segundos.
+// Devuelve 'listo', 'fallo', 'espera' o 'nose' (GitHub no respondió). Usa el mismo permiso de Actions del token.
+function estadoPublicacion(desde) {
+  try {
+    const token = (PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN') || '').trim();
+    const r = UrlFetchApp.fetch(
+      'https://api.github.com/repos/' + GITHUB_USUARIO + '/' + GITHUB_REPO + '/actions/workflows/' + ROBOT + '/runs?per_page=10',
+      { headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, muteHttpExceptions: true }
+    );
+    if (r.getResponseCode() !== 200) return 'nose';
+    const limite = new Date(desde).getTime() - 5000; // margen por diferencia de relojes
+    // Sirve cualquier corrida posterior al guardado: todas leen la hoja ya guardada
+    const corridas = JSON.parse(r.getContentText()).workflow_runs.filter(function (c) {
+      return new Date(c.created_at).getTime() >= limite;
+    });
+    if (corridas.some(function (c) { return c.conclusion === 'success'; })) return 'listo';
+    if (corridas.some(function (c) { return c.status !== 'completed'; })) return 'espera';
+    return corridas.some(function (c) { return c.conclusion !== 'cancelled'; }) ? 'fallo' : 'espera';
+  } catch (e) {
+    return 'nose';
+  }
 }
 
 // Le pide a GitHub que corra el robot. Devuelve { ok, mensaje }.

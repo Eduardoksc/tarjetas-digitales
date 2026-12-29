@@ -46,6 +46,7 @@ Solo se venden **dos programas**: premios por visitas o compras, y descuento en 
 | S9 | Siguiente auditoría (perfil `standard`) con lo que quedó sin revisar: URLs viejas de cada despliegue de Cloudflare con claves revocadas, claves en texto plano en la hoja compartida, `_routes.json` y cabeceras. | Claude | Pendiente |
 | S10 | Que las huellas de las claves (`panel.json`, `caja.json`) no sean archivos públicos: guardarlas en una variable o en la base de Cloudflare, para que no queden a la vista si se acaba el cupo diario ("fail open") ni en la copia de GitHub Pages. | Claude | Pendiente |
 | S11 | **Volver privada la hoja:** el robot la lee con una cuenta de servicio de Google (llave en los secretos de GitHub) y la hoja deja de estar compartida por enlace y publicada en la web, donde cualquiera con el enlace ve las claves. Pospuesto por Eduardo el 30 nov 2026. | Claude + Eduardo | En sprint 3 |
+| B44 | **Subir logo y portada desde el formulario**, sin pasar por la carpeta `logos/` ni por "Subir imágenes". Hoy el robot solo ve las imágenes que ya están en GitHub. Propuesta: el formulario guarda la foto en una carpeta de Google Drive y el robot la descarga, con una copia de respaldo por si Drive falla. El token de la hoja sigue solo con permiso de Actions (S2). Diseñar junto con S11, porque los dos cambian cómo lee el robot los datos de Google. | Claude + Eduardo | Pendiente |
 | W1 | Con portada, la foto lleva `fetchpriority="high"` (es lo más grande de la página); sin portada, el logo. | Claude | Pendiente |
 | W2 | La hoja del formulario no arrastra la página de atrás al desplazarse (`overscroll-behavior: contain`). | Claude | Pendiente |
 | D0 | Preparar Hallmark: ~~copiarla a `.claude\skills`~~ (hecho el 22 nov 2026), instalar `puppeteer-core` solo para las capturas y agregar `.hallmark/` a `.gitignore`. | Claude | En parte |
@@ -91,6 +92,7 @@ Lo que se termine en cada sprint baja aquí, con la fecha.
 
 | # | Tarea | Fecha |
 |---|---|---|
+| B43 | Enlaces del panel y la caja: el formulario los deja en gris hasta que termina la publicación (antes se abrían y salía "Enlace no válido"), y una clave borrada o un negocio pausado dejan de abrir con la copia vieja de Cloudflare (pasó con la caja de 012) | 29 dic 2026 |
 | B39 | Formulario en la hoja: menú **Tarjetas → Nuevo negocio / Editar negocio / Publicar cambios ahora**, ventana de 5 secciones con listas desplegables, escribe por encabezado sin pisar fórmulas y publica con el token de S2 | 30 nov 2026 |
 | B41 | WhatsApp flotante: círculo fijo abajo a la derecha, fuera del mosaico, en Mostrador (verde) y Premium (dorado); sigue contando toques por `/ir/` | 1 dic 2026 |
 | B40 | Botón de pagos: columnas `pago_*` en la hoja (con listas en las opcionales), acción principal "Pagar aquí" y hoja `#pagos` con Bre-B, Nequi, Daviplata y banco, botón Copiar, titular y "Enviar comprobante"; en Mostrador y Premium | 1 dic 2026 |

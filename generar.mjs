@@ -2096,6 +2096,10 @@ const paginaSimple = (titulo, texto) => `<!doctype html>
 h1{font-size:1.4rem;margin:0 0 8px}p{margin:0;color:#5d6368;line-height:1.5}</style></head>
 <body><main><h1>${esc(titulo)}</h1><p>${esc(texto)}</p></main></body></html>`;
 
+// Panel o caja que no existe (sin clave o negocio pausado): se escribe un archivo vacío ("null") en vez de no escribir nada.
+// Si el archivo faltara, Cloudflare seguiría usando la copia vieja por unos días y la clave anterior todavía abriría.
+const SIN_ACCESO = 'null';
+
 // ---------- Programa principal ----------
 console.log('Leyendo la hoja…');
 const hoja = await leerCSV();
@@ -2204,7 +2208,7 @@ for (const n of negocios) {
       JSON.stringify({ nombre: n.nombre, alias: n.alias, marca: n.color, tinta: n.tinta, gris: n.gris, tinte: n.tinte, sal, iteraciones: ITERACIONES_PANEL, huella: huellaClave, botones: nombres, desde: n.contarDesde || null, premios: n.premios ? { meta: n.premios.meta, tipo: n.premios.tipo } : null, cumple: n.cumple ? { premio: n.cumple.premio, condiciones: n.cumple.condiciones } : null })
     );
     paneles++;
-  }
+  } else await writeFile(`${SALIDA}/${n.id}/panel.json`, SIN_ACCESO);
   // Página de caja (/caja/<id>?k=<clave_caja>, B25c): reglas del programa y huella de la clave, nunca la clave
   // Con cumpleaños (B38) también: la lista del mes se maneja en la caja. Sin Mis premios, meta y tipo van en null.
   if (n.claveCaja && (n.premios || n.cumple)) {
@@ -2219,7 +2223,7 @@ for (const n of negocios) {
       })
     );
     cajas++;
-  }
+  } else await writeFile(`${SALIDA}/${n.id}/caja.json`, SIN_ACCESO);
   console.log(`  ✔ ${n.id}${n.alias ? ' / ' + n.alias : ''} — ${n.nombre} (${n.botones.length + (n.resena ? 1 : 0)} botones${n.estilo === 'premium' ? ', premium' : ''})`);
 }
 
@@ -2233,6 +2237,7 @@ for (const n of pausadosLista) {
     await mkdir(`${SALIDA}/${carpeta}`, { recursive: true });
     await writeFile(`${SALIDA}/${carpeta}/index.html`, html);
   }
+  if (!RESERVADOS.includes(n.id)) for (const f of ['panel.json', 'caja.json']) await writeFile(`${SALIDA}/${n.id}/${f}`, SIN_ACCESO);
 }
 await writeFile(`${SALIDA}/404.html`, paginaSimple('Esta tarjeta no está disponible', 'Pídele al negocio que la revise o intenta de nuevo más tarde.'));
 await writeFile(`${SALIDA}/robots.txt`, 'User-agent: *\nDisallow: /\n');

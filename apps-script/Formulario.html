@@ -61,6 +61,7 @@
   .btn.pri { background: #1a73e8; border-color: #1a73e8; color: #fff; }
   .btn:disabled { opacity: .6; cursor: wait; }
   .oculto { display: none !important; }
+  .enlaces.espera a { color: #80868b; pointer-events: none; text-decoration: none; }
   .cargando { padding: 60px; text-align: center; color: #5f6368; }
 </style>
 </head>
@@ -649,6 +650,28 @@ function recoger() {
   Object.keys(valores).forEach(function (c) { if (estado.columnas.indexOf(c) < 0 && !valores[c]) delete valores[c]; });
   return { id: v('id').toLowerCase(), esNuevo: estado.esNuevo, valores: valores };
 }
+// Los enlaces quedan en gris hasta que el robot termina: abrirlos antes muestra "Enlace no válido"
+var turnoEspera = 0;
+function esperarPublicacion(desde, turno, vueltas) {
+  var caja = $('#resultado .enlaces'), aviso = $('#avisoEnlaces');
+  if (turno !== turnoEspera) return;
+  function fin(texto, clase) { caja.classList.remove('espera'); aviso.textContent = texto; mensaje(texto, clase); }
+  if (!vueltas) { caja.classList.add('espera'); aviso.textContent = '⏳ Publicando… Los enlaces se activan aquí mismo al terminar (unos 2 a 4 minutos).'; }
+  if (vueltas >= 48) { fin('GitHub se está demorando. Prueba los enlaces en unos minutos.', 'mal'); return; }
+  function otra() { esperarPublicacion(desde, turno, vueltas + 1); }
+  setTimeout(function () {
+    if (turno !== turnoEspera) return;
+    google.script.run
+      .withSuccessHandler(function (e) {
+        if (turno !== turnoEspera) return;
+        if (e === 'listo') fin('✔ Publicado. Los enlaces ya funcionan.', 'bien');
+        else if (e === 'fallo') fin('✖ La publicación falló. Vuelve a intentarlo con "Guardar y publicar ahora".', 'mal');
+        else otra();
+      })
+      .withFailureHandler(otra)
+      .estadoPublicacion(desde);
+  }, 10000);
+}
 function guardar(publicar) {
   if (!revisar()) { irA('5'); mensaje('Corrige lo que está marcado con ✖ antes de guardar.', 'mal'); return; }
   var datos = recoger();
@@ -666,13 +689,17 @@ function guardar(publicar) {
         (activo ? '' : ' Está pausado: su dirección muestra "Página no disponible" hasta que lo pongas en Activo.');
       mensaje('Guardado en la fila ' + r.fila + '. ' + (r.publicado ? r.publicado.mensaje : ''), r.publicado && !r.publicado.ok ? 'mal' : 'bien');
       var h = '<h3>Guardado</h3><p class="ayuda" style="margin:0 0 8px">' + esc(pub) + '</p><div class="enlaces">' +
+        (activo ? '<p class="ayuda" id="avisoEnlaces" style="margin:0 0 8px"></p>' : '') +
         '<p>Tarjeta: <a href="' + esc(r.tarjeta) + '" target="_blank">' + esc(r.tarjeta) + '</a></p>' +
-        (r.panel ? '<p>Panel del dueño: <a href="' + esc(r.panel) + '" target="_blank">' + esc(r.panel) + '</a></p>' : '') +
-        (r.caja ? '<p>Caja de los empleados: <a href="' + esc(r.caja) + '" target="_blank">' + esc(r.caja) + '</a></p>' : '') +
+        (activo && r.panel ? '<p>Panel del dueño: <a href="' + esc(r.panel) + '" target="_blank">' + esc(r.panel) + '</a></p>' : '') +
+        (activo && r.caja ? '<p>Caja de los empleados: <a href="' + esc(r.caja) + '" target="_blank">' + esc(r.caja) + '</a></p>' : '') +
         '</div>' + (r.sinColumna.length ? '<p class="ayuda" style="margin-top:8px">⚠ Estas columnas no existen en la hoja y no se guardaron: ' + esc(r.sinColumna.join(', ')) + '</p>' : '');
       $('#resultado').innerHTML = h;
       $('#resultado').classList.remove('oculto');
       irA('5');
+      turnoEspera++; // si se guarda otra vez, la espera anterior se abandona
+      if (activo && r.publicado && r.publicado.ok) esperarPublicacion(r.desde, turnoEspera, 0);
+      else if (activo) $('#avisoEnlaces').textContent = '⚠ Los cambios de la hoja todavía no están en línea. Si la clave es nueva o la cambiaste, su enlace dirá "Enlace no válido" hasta que publiques.';
     })
     .withFailureHandler(function (e) {
       $('#btnGuardar').disabled = $('#btnPublicar').disabled = false;

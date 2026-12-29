@@ -496,7 +496,7 @@ Una tarjeta impresa no se corrige, **el enlace sí**. Por eso todo QR y NFC llev
 2. Llena las secciones. Los contadores avisan si un texto es muy largo.
 3. En **Revisar y publicar**, lo marcado con ✖ hay que corregirlo; lo marcado con ⚠ es un consejo.
 4. **Guardar** escribe la fila (el robot la publica en unos 10 minutos si está activa). **Guardar y publicar ahora** además le pide al robot que publique ya.
-5. Al guardar salen los enlaces de la tarjeta, el panel y la caja para copiarlos.
+5. Al guardar salen los enlaces de la tarjeta, el panel y la caja para copiarlos. Con **Guardar y publicar ahora** quedan en gris hasta que el robot termina (unos 2 a 4 minutos); espera el **✔ Publicado** antes de abrirlos. Si solo usas **Guardar**, el enlace de una clave nueva dice "Enlace no válido" hasta que se publique.
 
 Para cambiar un negocio, ponte en cualquier celda de su fila y usa **Tarjetas → Editar negocio** (o elígelo arriba a la derecha en la ventana). El formulario solo cambia las columnas que maneja y nunca toca las fórmulas. Puedes seguir editando la hoja a mano cuando quieras.
 
