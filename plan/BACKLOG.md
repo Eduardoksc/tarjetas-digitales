@@ -92,6 +92,7 @@ Lo que se termine en cada sprint baja aquí, con la fecha.
 
 | # | Tarea | Fecha |
 |---|---|---|
+| B47 | Formulario: sin lista de fotos (muestra si la carpeta del negocio ya las tiene) y botones Copiar en los enlaces de tarjeta, panel y caja (fuera del sprint, a pedido de Eduardo) | 29 dic 2026 |
 | B45 | Pestaña "Negocios prueba" para las muestras, con ids de nombre; los números quedan solo para QR vendidos. Menú "Nueva prueba" y botón "Pasar a producción" (fuera del sprint, a pedido de Eduardo) | 29 dic 2026 |
 | B46 | Fotos en una carpeta por negocio, `logos/<id>/logo` y `portada`, sin escribir el nombre en la hoja (fuera del sprint, a pedido de Eduardo) | 29 dic 2026 |
 | B43 | Enlaces del panel y la caja: el formulario los deja en gris hasta que termina la publicación (antes se abrían y salía "Enlace no válido"), y una clave borrada, o un negocio pausado, borrado o con otro id, dejan de abrir con la copia vieja de Cloudflare (pasó con la caja de 012) | 29 dic 2026 |

@@ -61,6 +61,12 @@
   .btn.pri { background: #1a73e8; border-color: #1a73e8; color: #fff; }
   .btn:disabled { opacity: .6; cursor: wait; }
   .oculto { display: none !important; }
+  .foto { margin: 0 0 4px; }
+  .foto b { font-weight: 500; color: #b06000; }
+  .foto b.hay { color: #137333; }
+  .enl { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+  .enl span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .enl .mini { flex: none; }
   .enlaces.espera a { color: #80868b; pointer-events: none; text-decoration: none; }
   .cargando { padding: 60px; text-align: center; color: #5f6368; }
 </style>
@@ -101,15 +107,19 @@
     <h2>Imagen</h2>
     <div class="g3">
       <label class="c"><span>Color de la marca</span><span class="color"><input type="color" id="colorPick"><input data-c="color" placeholder="#1f6f5c"></span></label>
-      <label class="c" id="campoLogo"><span>Logo <i>archivo de logos/</i></span><input data-c="logo" data-lista="imagenes" data-vacio="Sin logo (muestra la inicial)"></label>
-      <label class="c" id="campoPortada"><span>Portada (foto arriba)</span><input data-c="portada" data-lista="fotos" data-vacio="Sin foto"></label>
       <label class="c"><span>Fondo del logo</span><select data-c="logo_fondo"><option value="">Automático</option><option value="blanco">Blanco</option><option value="oscuro">Oscuro</option><option value="sin">Sin placa</option></select></label>
       <label class="c"><span>Forma del logo</span><select data-c="logo_forma"><option value="">Círculo</option><option value="cuadrado">Cuadrado</option></select></label>
       <label class="check"><input type="checkbox" data-c="nombre_en_logo" data-si="si"> El logo ya trae el nombre escrito</label>
       <label class="c"><span>Estilo</span><select data-c="estilo"><option value="">Mostrador</option><option value="premium">Premium (negro y oro)</option></select></label>
       <label class="c"><span>Lienzo de fondo</span><select data-c="lienzo"><option value="">Ninguno</option><option value="formas">Formas</option><option value="puntos">Puntos</option><option value="arcos">Arcos</option></select></label>
     </div>
-    <p class="ayuda" id="ayudaImagenes" style="margin-top:8px"></p>
+    <div class="caja" style="margin-top:12px">
+      <h3>Fotos <span class="sp"></span><button type="button" class="mini" id="revisarFotos">Volver a revisar</button></h3>
+      <input type="hidden" data-c="logo"><input type="hidden" data-c="portada">
+      <p class="foto">Logo: <b id="foto_logo"></b></p>
+      <p class="foto">Portada (foto de arriba): <b id="foto_portada"></b></p>
+      <p class="ayuda" id="ayudaImagenes" style="margin:8px 0 0"></p>
+    </div>
   </section>
 
   <!-- 2. Botones -->
@@ -212,6 +222,7 @@
         <label class="c"><span>Contar resultados desde</span><input data-c="contar_desde" type="date"></label>
       </div>
       <p class="ayuda" style="margin:8px 0 0">La caja se necesita para Mis premios y cumpleaños. Las claves deben ser distintas, de 12 letras o más.</p>
+      <div id="enlacesClaves"></div>
     </div>
   </section>
 
@@ -241,7 +252,6 @@ var CAMPOS_EXTRA = ['texto', 'url', 'icono', 'detalle', 'etiqueta', 'campos'];
 var ALFABETO = 'abcdefghjkmnpqrstuvwxyz23456789';
 var LISTAS = {
   imagenes: [],
-  fotos: [],
   pagoTexto: ['Pagar aquí', 'Paga aquí', 'Medios de pago', 'Paga con Nequi', 'Paga tu pedido', 'Paga tu cita', 'Haz tu aporte', 'Ofrenda', 'Paga tu cuota'],
   detallePago: ['Copia el número y paga', 'Desde cualquier banco', 'Paga sin efectivo', 'Transferencia inmediata', 'Paga sin filas', 'Nequi, Daviplata o banco', 'Envía tu comprobante'],
   etiqueta: ['Nuevo', 'Gratis', 'Promo', 'Hoy', 'Popular', 'Rápido', 'Fácil', '-10 %', 'Bre-B', 'Sin filas', 'Seguro'],
@@ -483,16 +493,72 @@ function pintarOrden() {
   });
 }
 
-// Fotos: manda la carpeta del negocio (logos/<id>/logo.* y portada.*). Si la tiene, la lista de esa foto se esconde.
-function fotosDelNegocio() {
-  var id = v('id').toLowerCase();
-  function propia(tipo) { return !!id && LISTAS.imagenes.some(function (n) { return n.toLowerCase().indexOf(id + '/' + tipo + '.') === 0; }); }
-  var logo = propia('logo'), portada = propia('portada');
-  $('#campoLogo').classList.toggle('oculto', logo);
-  $('#campoPortada').classList.toggle('oculto', portada);
-  $('#ayudaImagenes').textContent = estado.sinFotos ? 'No pude leer las fotos de GitHub ahora. Si están en logos/' + id + '/, el robot las usa igual.' :
-    'Fotos en logos/' + id + '/: logo ' + (logo ? '✔' : '— falta') + ' · portada ' + (portada ? '✔' : '— falta') + '. Para ponerlas o cambiarlas: guárdalas en esa carpeta con el nombre "logo" o "portada" y dale doble clic a "Subir imágenes".';
+// Fotos: cada negocio usa solo las de su carpeta (logos/<id>/logo.* y portada.*). Aquí se ve si ya están en GitHub.
+// La columna de la hoja se respeta si apunta a otra foto que existe (ej. una prueba que pasó a producción: "demo-malva/logo").
+function fotoDe(tipo) {
+  var id = v('id').toLowerCase(), col = v(tipo), c = col.toLowerCase();
+  function buscar(f) { return LISTAS.imagenes.filter(f)[0]; }
+  var propia = buscar(function (n) { return n.toLowerCase().indexOf(id + '/' + tipo + '.') === 0; });
+  if (propia) return '✔ ' + propia;
+  var otra = c && buscar(function (n) { n = n.toLowerCase(); return n === c || n.replace(/\.[^.\/]+$/, '') === c; });
+  if (otra) return '✔ usa ' + otra;
+  return tipo === 'logo' && /^https?:/.test(c) ? '✔ usa un enlace' : '';
 }
+function fotosDelNegocio() {
+  var id = v('id').toLowerCase(), carpeta = 'logos/' + (/^[a-z0-9][a-z0-9-]*[a-z0-9]$/.test(id) ? id : 'el-id-del-negocio') + '/';
+  [['logo', 'sin logo se muestra la inicial del nombre'], ['portada', 'es opcional']].forEach(function (t) {
+    var f = fotoDe(t[0]), el = $('#foto_' + t[0]);
+    el.textContent = estado.sinFotos ? 'No pude leer GitHub' : f || 'Falta (' + t[1] + ')';
+    el.classList.toggle('hay', !!f && !estado.sinFotos);
+  });
+  $('#ayudaImagenes').textContent = 'Para poner o cambiar una foto: guárdala en tu computador en la carpeta ' + carpeta + ' con el nombre "logo" o "portada", dale doble clic a "Subir imágenes" y, un minuto después, toca "Volver a revisar".';
+}
+$('#revisarFotos').onclick = function () {
+  var b = this;
+  b.disabled = true;
+  b.textContent = 'Revisando…';
+  function fin(lista) {
+    b.disabled = false;
+    b.textContent = 'Volver a revisar';
+    if (lista) LISTAS.imagenes = lista;
+    estado.sinFotos = !lista;
+    fotosDelNegocio();
+  }
+  google.script.run.withSuccessHandler(fin).withFailureHandler(function () { fin(null); }).listarImagenes();
+};
+
+// Enlaces para el cliente, con botón Copiar. Salen apenas hay clave; abren cuando se guarda y se publica.
+function filaEnlace(nombre, url) {
+  return '<p class="enl"><span>' + nombre + ': <a href="' + esc(url) + '" target="_blank">' + esc(url) + '</a></span><button type="button" class="mini" data-copiar="' + esc(url) + '">Copiar</button></p>';
+}
+// La caja solo existe con Mis premios o cumpleaños
+function hayPrograma() { return !!($('#premioSi').value || v('cumple')); }
+function pintarEnlaces() {
+  var id = v('id').toLowerCase(), h = '';
+  if (/^[a-z0-9][a-z0-9-]*$/.test(id)) {
+    var con = function (cual) { return estado.sitio + '/' + cual + '/' + id + '?k=' + encodeURIComponent(v('clave_' + cual)); };
+    if (v('clave_panel').length >= 12) h += filaEnlace('Panel del dueño', con('panel'));
+    if (v('clave_caja').length >= 12) h += hayPrograma() ? filaEnlace('Caja de los empleados', con('caja')) : '<p class="ayuda" style="margin:0">La caja no tiene enlace todavía: solo existe si el negocio tiene Mis premios o Cumpleaños.</p>';
+  }
+  $('#enlacesClaves').innerHTML = h ? h + '<p class="ayuda" style="margin:8px 0 0">Ya los puedes copiar. Si la clave es nueva, abren después de "Guardar y publicar ahora": envíalos cuando salga ✔ Publicado.</p>' : '';
+}
+document.addEventListener('click', function (ev) {
+  var b = ev.target;
+  if (!b.getAttribute || !b.getAttribute('data-copiar')) return;
+  var t = document.createElement('textarea'), bien = false;
+  t.value = b.getAttribute('data-copiar');
+  t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+  document.body.appendChild(t);
+  t.select();
+  try { bien = document.execCommand('copy'); } catch (e) { bien = false; }
+  document.body.removeChild(t);
+  function listo(ok) {
+    b.textContent = ok ? '✔ Copiado' : 'Cópialo a mano';
+    setTimeout(function () { b.textContent = 'Copiar'; }, 2000);
+  }
+  if (bien || !navigator.clipboard) listo(bien);
+  else navigator.clipboard.writeText(b.getAttribute('data-copiar')).then(function () { listo(true); }, function () { listo(false); });
+});
 $('#campoId').addEventListener('input', fotosDelNegocio);
 
 $('#btnProduccion').onclick = function () {
@@ -524,19 +590,18 @@ function llenar(r) {
   $('#cargando').classList.add('oculto');
   // Imágenes de logos/
   LISTAS.imagenes = r.imagenes || [];
-  LISTAS.fotos = LISTAS.imagenes.filter(function (n) { return !/\.svg$/i.test(n); });
   estado.sinFotos = !r.imagenes;
   $$('main [data-lista]').forEach(armarCombo);
-  // Selector de negocios
+  // Selector: solo los de la misma pestaña (clientes o pruebas)
+  estado.prueba = r.datos ? r.esPrueba : PRUEBA_INICIAL;
   var sel = $('#elegir');
-  sel.innerHTML = '<option value="">Elegir negocio…</option>' + r.negocios.map(function (n) { return '<option value="' + esc(n.id) + '">' + esc((n.prueba ? 'Prueba: ' : '') + n.id + ' · ' + n.nombre) + '</option>'; }).join('');
+  sel.innerHTML = '<option value="">' + (estado.prueba ? 'Elegir prueba…' : 'Elegir negocio…') + '</option>' + r.negocios.filter(function (n) { return !!n.prueba === estado.prueba; }).map(function (n) { return '<option value="' + esc(n.id) + '">' + esc(n.id + ' · ' + n.nombre) + '</option>'; }).join('');
   sel.onchange = function () { if (sel.value) cargar(sel.value); };
 
   $$('[data-c]').forEach(function (el) { if (el.type === 'checkbox') el.checked = false; else el.value = ''; if (el._sel) llenarCombo(el); });
   estado.extras = [];
   if (r.datos) {
     estado.esNuevo = false;
-    estado.prueba = r.esPrueba;
     estado.id = r.datos.id;
     Object.keys(r.datos).forEach(function (c) { poner(c, r.datos[c]); });
     EXTRAS.forEach(function (n) {
@@ -552,12 +617,11 @@ function llenar(r) {
   } else {
     estado.esNuevo = true;
     estado.id = '';
-    estado.prueba = PRUEBA_INICIAL;
     poner('id', PRUEBA_INICIAL ? 'demo-' : r.siguienteId);
     poner('estado', 'pausado');
     estado.orden = ['pago', 'catalogo', 'cumple'];
-    $('#titulo').textContent = ID_INICIAL === '?' ? 'Editar negocio' : PRUEBA_INICIAL ? 'Nueva prueba' : 'Nuevo negocio';
-    if (ID_INICIAL === '?') mensaje('Elige el negocio arriba a la derecha.');
+    $('#titulo').textContent = ID_INICIAL === '?' ? (PRUEBA_INICIAL ? 'Editar prueba' : 'Editar negocio') : PRUEBA_INICIAL ? 'Nueva prueba' : 'Nuevo negocio';
+    if (ID_INICIAL === '?') mensaje(PRUEBA_INICIAL ? 'Elige la prueba arriba a la derecha.' : 'Elige el negocio arriba a la derecha.');
   }
   sel.classList.toggle('oculto', estado.esNuevo && ID_INICIAL !== '?');
   $('#campoId').readOnly = !estado.esNuevo;
@@ -604,6 +668,7 @@ $('#colorPick').oninput = function () { poner('color', this.value); };
 $('[data-c="color"]').addEventListener('input', sincronizarColor);
 $('[data-c="estado"]').addEventListener('change', pintarChip);
 function premioVisible() {
+  pintarEnlaces();
   var p = $('#premioSi').value;
   $$('.premio').forEach(function (x) { x.classList.toggle('oculto', !p); });
   $$('.compras').forEach(function (x) { x.classList.toggle('oculto', p !== 'compras'); });
@@ -615,9 +680,10 @@ $$('[data-generar]').forEach(function (b) {
     var c = b.getAttribute('data-generar');
     if (v(c) && !confirm('Ya hay una clave. Si la cambias, el enlace viejo deja de funcionar. ¿Cambiarla?')) return;
     poner(c, claveAzar());
+    pintarEnlaces();
   };
 });
-document.addEventListener('input', contadores);
+document.addEventListener('input', function () { contadores(); pintarEnlaces(); });
 
 // ---------- Revisar ----------
 function revisar() {
@@ -729,9 +795,9 @@ function guardar(publicar) {
       mensaje('Guardado en la fila ' + r.fila + '. ' + (r.publicado ? r.publicado.mensaje : ''), r.publicado && !r.publicado.ok ? 'mal' : 'bien');
       var h = '<h3>Guardado</h3><p class="ayuda" style="margin:0 0 8px">' + esc(pub) + '</p><div class="enlaces">' +
         (activo ? '<p class="ayuda" id="avisoEnlaces" style="margin:0 0 8px"></p>' : '') +
-        '<p>Tarjeta: <a href="' + esc(r.tarjeta) + '" target="_blank">' + esc(r.tarjeta) + '</a></p>' +
-        (activo && r.panel ? '<p>Panel del dueño: <a href="' + esc(r.panel) + '" target="_blank">' + esc(r.panel) + '</a></p>' : '') +
-        (activo && r.caja ? '<p>Caja de los empleados: <a href="' + esc(r.caja) + '" target="_blank">' + esc(r.caja) + '</a></p>' : '') +
+        filaEnlace('Tarjeta', r.tarjeta) +
+        (activo && r.panel ? filaEnlace('Panel del dueño', r.panel) : '') +
+        (activo && r.caja && hayPrograma() ? filaEnlace('Caja de los empleados', r.caja) : '') +
         '</div>' + (r.sinColumna.length ? '<p class="ayuda" style="margin-top:8px">⚠ Estas columnas no existen en la hoja y no se guardaron: ' + esc(r.sinColumna.join(', ')) + '</p>' : '');
       $('#resultado').innerHTML = h;
       $('#resultado').classList.remove('oculto');

@@ -46,6 +46,7 @@ function nuevaPrueba() {
 }
 
 // Abre el negocio de la fila donde está el cursor; si no hay, el formulario deja elegirlo
+// Edita según la pestaña abierta: en Negocios solo se ven clientes; en Negocios prueba, solo pruebas
 function editarNegocio() {
   const hoja = SpreadsheetApp.getActive().getActiveSheet();
   const esSuya = [PESTANA, PESTANA_PRUEBAS].indexOf(hoja.getName()) >= 0;
@@ -55,7 +56,7 @@ function editarNegocio() {
     const col = encabezados(hoja).indexOf('id');
     if (col >= 0) id = String(hoja.getRange(fila, col + 1).getDisplayValue()).trim().toLowerCase();
   }
-  abrirFormulario(id || '?', false);
+  abrirFormulario(id || '?', hoja.getName() === PESTANA_PRUEBAS);
 }
 
 function abrirFormulario(id, prueba) {
@@ -63,7 +64,7 @@ function abrirFormulario(id, prueba) {
   plantilla.idInicial = id;
   plantilla.pruebaInicial = !!prueba;
   const html = plantilla.evaluate().setWidth(920).setHeight(700);
-  SpreadsheetApp.getUi().showModalDialog(html, id !== '' ? 'Editar negocio' : prueba ? 'Nueva prueba' : 'Nuevo negocio');
+  SpreadsheetApp.getUi().showModalDialog(html, id !== '' ? (prueba ? 'Editar prueba' : 'Editar negocio') : prueba ? 'Nueva prueba' : 'Nuevo negocio');
 }
 
 // ---------- Lectura ----------
