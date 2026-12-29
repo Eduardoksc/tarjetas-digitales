@@ -201,7 +201,9 @@ Cómo se escribe en la hoja:
 - **No guardamos nada:** los datos van directo del celular del cliente a tu WhatsApp. El cliente siempre ve el mensaje antes de enviarlo.
 - **Celulares muy viejos** (o con JavaScript apagado): en lugar de los botones aparece una sola caja con "Nombre:", "Motivo:" y "Detalle o fecha:" ya escritos, para completar. El mensaje llega igual, solo que menos ordenado.
 
-**Formulario con tus propias preguntas.** Si necesitas otras preguntas (por ejemplo, para las misas), agrega la columna `boton5_campos` (o la del botón que uses) y escribe **una pregunta por renglón**. En Google Sheets, **Alt + Enter** hace un renglón nuevo dentro de la celda. También puedes separarlas con `;`. En `boton5_url` basta con escribir `formulario`.
+**Lo más fácil: hacerlo en el formulario de la hoja.** En **Tarjetas → Editar negocio → Botones**, elige "Formulario que llega a WhatsApp". Cada pregunta tiene su nombre y cómo responde el cliente. Para que toque un botón (ej. Pelo, Manicura), escoge **Elegir una opción**, escribe cada opción y presiona **Enter**. Hasta 6 opciones salen como botones; si son más, como lista (máximo 12). Lo que sigue es para quien prefiera escribirlo directo en la hoja.
+
+**Formulario con tus propias preguntas.** Si necesitas otras preguntas (por ejemplo, para las misas), agrega la columna `boton5_campos` (o la del botón que uses) y escribe **una pregunta por renglón**. En Google Sheets, **Alt + Enter** hace un renglón nuevo dentro de la celda. También puedes separarlas con `;`. En `boton5_url` basta con escribir `formulario`. Si ahí también pones opciones, salen en la pregunta "Servicio" o "Motivo" (si no tiene opciones) o en una nueva, "¿Qué necesitas?", al comienzo.
 
 Ejemplo para una parroquia (`boton5_texto` = `Pedir una misa`):
 

@@ -217,6 +217,23 @@ function camposFormulario(texto, donde) {
     return { etiqueta: linea || 'Dato', enMensaje: linea || 'Dato', tipo, opciones, opcional };
   });
 }
+// Opciones en botonN_url y, además, preguntas propias en botonN_campos: antes las opciones se perdían sin aviso.
+// Van a la pregunta que las espera ("Servicio", "Motivo"…, si está sin opciones) o, si no hay, a una nueva al comienzo.
+const PIDE_OPCIONES = /^(servicios?|motivos?|tratamientos?|opcion(es)?|que_necesitas|(tipo_de_|que_)servicio)$/;
+function unirOpciones(campos, opciones, donde) {
+  const [motivo] = camposPorDefecto(opciones, donde);
+  if (!motivo.opciones.length || campos.some((c) => motivo.opciones.every((o) => c.opciones.includes(o)))) return campos;
+  const espera = campos.find((c) => c.tipo === 'text' && PIDE_OPCIONES.test(normalizar(c.etiqueta)));
+  if (espera) {
+    Object.assign(espera, { tipo: 'botones', opciones: motivo.opciones });
+    return campos;
+  }
+  if (campos.length >= MAX_CAMPOS) {
+    avisar(`${donde} ya tiene ${MAX_CAMPOS} preguntas: no caben las opciones "${motivo.opciones.join(' | ')}".`);
+    return campos;
+  }
+  return [{ ...motivo, enMensaje: motivo.etiqueta, pos: undefined }, ...campos];
+}
 // Sin botonN_campos: motivo (en botones, o para escribir si no hay opciones), nombre y detalle.
 // En el mensaje van en el orden de siempre: nombre, motivo, detalle.
 function camposPorDefecto(opciones, donde) {
@@ -1265,7 +1282,7 @@ async function prepararNegocio(fila, num) {
         continue;
       }
       const campos = g(`boton${n}_campos`)
-        ? camposFormulario(g(`boton${n}_campos`), `${etiqueta}: boton${n}_campos`)
+        ? unirOpciones(camposFormulario(g(`boton${n}_campos`), `${etiqueta}: boton${n}_campos`), opciones, `${etiqueta}: el formulario de boton${n}`)
         : camposPorDefecto(opciones, `${etiqueta}: el formulario de boton${n}`);
       let icono = 'formulario';
       const forzado = normalizar(g(`boton${n}_icono`));
