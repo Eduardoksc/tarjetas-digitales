@@ -13,7 +13,8 @@ import { MARCAS } from './iconos.mjs';
 
 // ---------- Ajustes que puedes cambiar ----------
 const SALIDA = 'dist';
-const LOGOS_DIR = process.env.LOGOS_DIR ?? 'logos';
+// Las fotos de los datos de ejemplo van aparte, para no mezclarlas con las de los negocios reales (el ejemplo también usa 001)
+const LOGOS_DIR = process.env.LOGOS_DIR ?? (/(^|[\\/])ejemplo-negocios\.csv$/.test(process.env.SHEET_CSV_FILE ?? '') ? 'ejemplo-logos' : 'logos');
 const COLOR_DEFECTO = '#1f6f5c';
 const TITULAR_DEFECTO = 'Nos encantó verte.';
 const TEXTO_RESENAS_DEFECTO = '¿Cómo te fue? Cuéntanos tu experiencia'; // el botón ya dice "Calificar en Google"
@@ -648,37 +649,38 @@ async function colorDelLogo(buffer, fondo) {
   return mejor && mejor.n >= opacos * 0.03 ? rgbAHex(mejor.suma.map((c) => c / mejor.n)) : null;
 }
 
-function sugerirArchivos() {
-  try {
-    const lista = readdirSync(LOGOS_DIR).filter((f) => !f.startsWith('.'));
-    return lista.length ? ` Archivos que sí hay en logos/: ${lista.slice(0, 6).join(', ')}.` : ' La carpeta logos/ está vacía.';
-  } catch {
-    return '';
-  }
-}
-
 // Busca el archivo del logo sin importar mayúsculas ni si falta la extensión.
 // En Windows "logo005.png" y "logo005.PNG" son el mismo archivo, pero en GitHub (Linux) no: sin esto, funciona en el
 // computador y falla al publicar.
-function buscarLogo(nombre) {
+function buscarLogo(nombre, carpeta = '') {
   let lista;
   try {
-    lista = readdirSync(LOGOS_DIR).filter((f) => !f.startsWith('.'));
+    lista = readdirSync(`${LOGOS_DIR}/${carpeta}`, { withFileTypes: true }).filter((f) => f.isFile() && !f.name.startsWith('.')).map((f) => f.name);
   } catch {
     return null;
   }
   const n = nombre.toLowerCase();
-  return lista.find((f) => f === nombre) ?? lista.find((f) => f.toLowerCase() === n) ?? lista.find((f) => f.toLowerCase().replace(/\.[^.]+$/, '') === n) ?? null;
+  const archivo = lista.find((f) => f === nombre) ?? lista.find((f) => f.toLowerCase() === n) ?? lista.find((f) => f.toLowerCase().replace(/\.[^.]+$/, '') === n);
+  return archivo ? (carpeta ? `${carpeta}/${archivo}` : archivo) : null;
+}
+
+// Foto de un negocio (tipo: 'logo' o 'portada'). Manda la carpeta del negocio, logos/<id>/logo.* o logos/<id>/portada.*;
+// si no hay, lo que diga la columna: un archivo de logos/ o "carpeta/archivo" (ej. "demo-malva/logo").
+function buscarFoto(id, tipo, valor) {
+  const propia = buscarLogo(tipo, id);
+  if (propia) return propia;
+  const [, carpeta = '', archivo] = valor.match(/^(?:([a-z0-9][a-z0-9-]*)\/)?([\w. -]+)$/i) ?? [];
+  return archivo ? buscarLogo(archivo, carpeta.toLowerCase()) : null;
 }
 
 // Foto de portada (opcional): se recorta a 900×500 y se comprime para que la página siga siendo liviana
 const PORTADA = { w: 900, h: 500, maxBytes: 70 * 1024 };
 async function prepararPortada(id, valor, etiqueta) {
   const v = (valor ?? '').trim();
-  if (!v) return null;
-  const archivo = /^[\w. -]+$/.test(v) ? buscarLogo(v) : null;
+  const archivo = buscarFoto(id, 'portada', v);
+  if (!v && !archivo) return null;
   if (!archivo || !['.jpg', '.jpeg', '.png', '.webp'].includes(extname(archivo).toLowerCase())) {
-    avisar(`${etiqueta}: no encontré la foto de portada "${v}" (JPG, PNG o WEBP) en la carpeta logos/. Se omite.${sugerirArchivos()}`);
+    avisar(`${etiqueta}: no encontré la foto de portada (JPG, PNG o WEBP). Ponla en logos/${id}/ con el nombre portada. Se omite.`);
     return null;
   }
   if (!sharp) {
@@ -697,7 +699,7 @@ async function prepararPortada(id, valor, etiqueta) {
     await writeFile(`${SALIDA}/logos/${nombre}`, datos);
     return { src: `../logos/${nombre}`, kb: Math.round(datos.length / 1024) };
   } catch (e) {
-    avisar(`${etiqueta}: no se pudo procesar la portada "${v}" (${e.message}). Se omite.`);
+    avisar(`${etiqueta}: no se pudo procesar la portada "${archivo}" (${e.message}). Se omite.`);
     return null;
   }
 }
@@ -734,9 +736,10 @@ async function escalaLogo(buffer, fondo) {
 
 async function prepararLogo(id, valor, etiqueta) {
   const v = (valor ?? '').trim();
-  if (!v) return null;
+  const archivo = buscarFoto(id, 'logo', v);
+  if (!v && !archivo) return null;
 
-  if (/^https?:\/\//i.test(v)) {
+  if (!archivo && /^https?:\/\//i.test(v)) {
     const u = urlSegura(v);
     if (!u) {
       avisar(`${etiqueta}: el enlace del logo no es válido. Se usará la inicial del negocio.`);
@@ -745,9 +748,8 @@ async function prepararLogo(id, valor, etiqueta) {
     return { src: u, w: 0, h: 0, claro: false, opaco: false, fondoEsquina: null };
   }
 
-  const archivo = /^[\w. -]+$/.test(v) ? buscarLogo(v) : null;
   if (!archivo) {
-    avisar(`${etiqueta}: no encontré el logo "${v}" en la carpeta logos/. Revisa el nombre y la extensión.${sugerirArchivos()} Se usará la inicial del negocio.`);
+    avisar(`${etiqueta}: no encontré el logo "${v}". Ponlo en logos/${id}/ con el nombre logo (PNG, JPG, WEBP o SVG). Se usará la inicial del negocio.`);
     return 'error';
   }
 
@@ -770,7 +772,7 @@ async function prepararLogo(id, valor, etiqueta) {
   }
 
   if (!['.png', '.jpg', '.jpeg', '.webp'].includes(ext)) {
-    avisar(`${etiqueta}: el logo "${v}" debe ser PNG, JPG, WEBP o SVG. Se usará la inicial del negocio.`);
+    avisar(`${etiqueta}: el logo "${archivo}" debe ser PNG, JPG, WEBP o SVG. Se usará la inicial del negocio.`);
     return 'error';
   }
 
@@ -832,12 +834,13 @@ async function prepararLogo(id, valor, etiqueta) {
     const escalaSobreBlanco = conTransparencia ? await escalaLogo(final.data, '#ffffff') : escala;
     return { src: `../logos/${nombreFinal}`, w: caja.w, h: caja.h, claro: await esLogoClaro(final.data), mayor, opaco: !conTransparencia, fondoEsquina, secundario, escala, escalaSobreBlanco };
   } catch (e) {
-    avisar(`${etiqueta}: no se pudo procesar el logo "${v}" (${e.message}). Se usará la inicial del negocio.`);
+    avisar(`${etiqueta}: no se pudo procesar el logo "${archivo}" (${e.message}). Se usará la inicial del negocio.`);
     return 'error';
   }
 }
 
 // ---------- Lectura de la hoja ----------
+const PESTANAS = { negocios: 'Negocios', pruebas: 'Negocios prueba' };
 const SHEETS_BASE = process.env.SHEETS_BASE ?? 'https://docs.google.com'; // solo se cambia para pruebas
 
 async function descargarCSV(base) {
@@ -900,6 +903,30 @@ async function leerCSV() {
   fallar('No se pudo leer la hoja. ' + ultimoError);
 }
 
+// Pestaña "Negocios prueba" (B45): muestras y demos. Sin SHEET_GID_PRUEBAS no se lee. Si está configurada y falla, no se
+// publica nada: el sitio anterior sigue en línea, en vez de perder las muestras.
+async function leerPruebas() {
+  if (process.env.SHEET_CSV_FILE) {
+    const archivo = process.env.SHEET_CSV_FILE_PRUEBAS;
+    return archivo ? { texto: await readFile(archivo, 'utf8'), xlsx: null } : null;
+  }
+  const id = (process.env.SHEET_ID ?? '').trim();
+  const gid = (process.env.SHEET_GID_PRUEBAS ?? '').trim();
+  if (!id || !gid) return null;
+  const base = `${SHEETS_BASE}/spreadsheets/d/${encodeURIComponent(id)}/export?format=`;
+  let error = '';
+  for (let intento = 1; intento <= 3; intento++) {
+    try {
+      return { texto: await descargarCSV(`${base}csv&gid=${encodeURIComponent(gid)}`), xlsx: { url: `${base}xlsx` } };
+    } catch (e) {
+      error = e.message;
+      console.warn(`  Intento ${intento} falló (pestaña ${PESTANAS.pruebas}): ${e.message}`);
+      await new Promise((r) => setTimeout(r, 1500 * intento));
+    }
+  }
+  fallar(`No se pudo leer la pestaña "${PESTANAS.pruebas}": ${error} Si la borraste, quita SHEET_GID_PRUEBAS del robot (publicar.yml).`);
+}
+
 // ---------- Vínculos con nombre ----------
 // Si en la hoja se usa "Insertar vínculo" y se le pone un nombre (ej. "Sedes"), el CSV solo trae ese nombre.
 // El enlace real sí viene en la versión .xlsx de la hoja: de ahí se toma, solo para las columnas de enlaces.
@@ -941,14 +968,21 @@ function celda(ref) {
 }
 
 // Devuelve [[fila, columna, enlace], …] de la pestaña cuyos encabezados coinciden con los del CSV, o null
-function vinculosXlsx(buf, encabezados, filaEncabezados) {
+// Las dos pestañas tienen los mismos encabezados: primero se busca por su nombre
+function vinculosXlsx(buf, encabezados, filaEncabezados, pestana) {
   const zip = leerZip(buf);
+  let hojas = Object.keys(zip).filter((n) => /^xl\/worksheets\/[^/]+\.xml$/.test(n));
+  const libro = zip['xl/workbook.xml']?.() ?? '';
+  const relLibro = zip['xl/_rels/workbook.xml.rels']?.() ?? '';
+  const rid = [...libro.matchAll(/<sheet\b([^>]*)>/g)].find((m) => normalizar(desescaparXml(atributo(m[1], 'name') ?? '')) === normalizar(pestana))?.[1];
+  const destino = rid && [...relLibro.matchAll(/<Relationship\b([^>]*)>/g)].find((m) => atributo(m[1], 'Id') === atributo(rid, 'r:id'))?.[1];
+  if (destino) hojas = hojas.filter((n) => n.endsWith('/' + atributo(destino, 'Target').split('/').pop()));
   const compartidos = zip['xl/sharedStrings.xml']
     ? [...zip['xl/sharedStrings.xml']().matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) =>
         desescaparXml([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((t) => t[1]).join(''))
       )
     : [];
-  for (const nombre of Object.keys(zip).filter((n) => /^xl\/worksheets\/[^/]+\.xml$/.test(n))) {
+  for (const nombre of hojas) {
     const xml = zip[nombre]();
     const celdas = [...xml.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)].map((m) => ({ attrs: m[1], dentro: m[2] ?? '' }));
 
@@ -987,7 +1021,7 @@ function vinculosXlsx(buf, encabezados, filaEncabezados) {
   return null;
 }
 
-async function aplicarVinculos(todas, iEncabezados, fuente) {
+async function aplicarVinculos(todas, iEncabezados, fuente, pestana) {
   try {
     let buf;
     if (fuente.archivo) buf = await readFile(fuente.archivo);
@@ -997,7 +1031,7 @@ async function aplicarVinculos(todas, iEncabezados, fuente) {
       buf = Buffer.from(await res.arrayBuffer());
     }
     const encabezados = todas[iEncabezados].map(normalizar);
-    const vinculos = vinculosXlsx(buf, encabezados, iEncabezados);
+    const vinculos = vinculosXlsx(buf, encabezados, iEncabezados, pestana);
     if (!vinculos) throw new Error('no encontré la pestaña de los negocios en el .xlsx');
     let cambiados = 0;
     for (const [f, c, url] of vinculos) {
@@ -2096,25 +2130,30 @@ const paginaSimple = (titulo, texto) => `<!doctype html>
 h1{font-size:1.4rem;margin:0 0 8px}p{margin:0;color:#5d6368;line-height:1.5}</style></head>
 <body><main><h1>${esc(titulo)}</h1><p>${esc(texto)}</p></main></body></html>`;
 
-// Panel o caja que no existe (sin clave o negocio pausado): se escribe un archivo vacío ("null") en vez de no escribir nada.
-// Si el archivo faltara, Cloudflare seguiría usando la copia vieja por unos días y la clave anterior todavía abriría.
-const SIN_ACCESO = 'null';
-
 // ---------- Programa principal ----------
 console.log('Leyendo la hoja…');
 const hoja = await leerCSV();
-const todas = parsearCSV(hoja.texto);
-const iEncabezados = todas.findIndex((f) => !filaVacia(f));
-if (iEncabezados >= 0 && hoja.xlsx) await aplicarVinculos(todas, iEncabezados, hoja.xlsx);
-const filas = todas.filter((f) => !filaVacia(f));
-if (filas.length < 2) fallar('La hoja está vacía o solo tiene los encabezados.');
+const hojaPruebas = await leerPruebas();
 
-const encabezados = filas[0].map(normalizar);
-for (const obligatoria of ['id', 'estado', 'nombre']) {
-  if (!encabezados.includes(obligatoria)) {
-    fallar(`Falta la columna "${obligatoria}" en la hoja. Revisa los encabezados de la fila 1.`);
+// Convierte una pestaña en filas { columna: valor }, con su número de fila en la hoja
+async function filasDe(fuente, pestana) {
+  const todas = parsearCSV(fuente.texto);
+  const iEncabezados = todas.findIndex((f) => !filaVacia(f));
+  if (iEncabezados < 0) fallar(`La pestaña "${pestana}" está vacía.`);
+  const encabezados = todas[iEncabezados].map(normalizar);
+  for (const obligatoria of ['id', 'estado', 'nombre']) {
+    if (!encabezados.includes(obligatoria)) fallar(`Falta la columna "${obligatoria}" en la pestaña "${pestana}". Revisa los encabezados de la fila 1.`);
   }
+  const hayFilas = todas.slice(iEncabezados + 1).some((f) => !filaVacia(f));
+  if (hayFilas && fuente.xlsx) await aplicarVinculos(todas, iEncabezados, fuente.xlsx, pestana);
+  return todas
+    .map((celdas, i) => ({ celdas, num: i + 1 }))
+    .filter(({ celdas }, i) => i > iEncabezados && !filaVacia(celdas))
+    .map(({ celdas, num }) => ({ num, fila: Object.fromEntries(encabezados.map((h, j) => [h, celdas[j] ?? ''])) }));
 }
+const filasNegocios = await filasDe(hoja, PESTANAS.negocios);
+if (!filasNegocios.length) fallar('La hoja está vacía o solo tiene los encabezados.');
+const filasPruebas = hojaPruebas ? await filasDe(hojaPruebas, PESTANAS.pruebas) : [];
 
 const plantillas = {};
 for (const [estilo, archivo] of Object.entries(PLANTILLAS)) plantillas[estilo] = await readFile(archivo, 'utf8');
@@ -2143,14 +2182,18 @@ const vistos = new Set();
 let pausados = 0;
 const pausadosLista = [];
 
-for (const [i, celdas] of filas.slice(1).entries()) {
-  const fila = Object.fromEntries(encabezados.map((h, j) => [h, celdas[j] ?? '']));
-  const n = await prepararNegocio(fila, i + 2);
-  if (!n) continue;
-  if (vistos.has(n.id)) {
-    avisar(`Fila ${i + 2}: el id "${n.id}" está repetido. Se usa solo la primera fila.`);
+// Primero los negocios en producción: si un id se repite en las pruebas, gana el de producción
+for (const { fila, num, prueba } of [...filasNegocios, ...filasPruebas.map((f) => ({ ...f, prueba: true }))]) {
+  const donde = prueba ? `${num} de ${PESTANAS.pruebas}` : num;
+  const idFila = (fila.id ?? '').trim().toLowerCase();
+  if (idFila && vistos.has(idFila)) {
+    avisar(`Fila ${donde}: el id "${idFila}" está repetido. Se usa solo la primera fila${prueba ? ' (manda la pestaña Negocios)' : ''}.`);
     continue;
   }
+  if (prueba && /^\d+$/.test(idFila)) avisar(`Fila ${donde}: los ids con solo números son para negocios vendidos (los QR impresos). Usa un nombre, como demo-${idFila}.`);
+  const n = await prepararNegocio(fila, donde);
+  if (!n) continue;
+  n.prueba = !!prueba;
   vistos.add(n.id);
   if (n.pausado) {
     pausados++;
@@ -2160,7 +2203,7 @@ for (const [i, celdas] of filas.slice(1).entries()) {
   negocios.push(n);
 }
 
-if (negocios.length === 0) {
+if (!negocios.some((n) => !n.prueba)) {
   fallar('No hay ningún negocio activo con datos válidos. No se publica nada para no borrar el sitio actual.');
 }
 
@@ -2181,6 +2224,9 @@ for (const n of pausadosLista) {
 }
 
 const ITERACIONES_PANEL = 10000; // pocas, porque Cloudflare gratis da 10 ms por visita al panel
+// Negocios cuyo panel o caja se puede abrir hoy (servidor/acceso.js). Va en cada publicación: lo que no esté aquí no abre,
+// aunque Cloudflare guarde la copia vieja de su archivo.
+const accesos = { panel: [], caja: [] };
 let paneles = 0;
 let cajas = 0;
 for (const n of negocios) {
@@ -2208,7 +2254,8 @@ for (const n of negocios) {
       JSON.stringify({ nombre: n.nombre, alias: n.alias, marca: n.color, tinta: n.tinta, gris: n.gris, tinte: n.tinte, sal, iteraciones: ITERACIONES_PANEL, huella: huellaClave, botones: nombres, desde: n.contarDesde || null, premios: n.premios ? { meta: n.premios.meta, tipo: n.premios.tipo } : null, cumple: n.cumple ? { premio: n.cumple.premio, condiciones: n.cumple.condiciones } : null })
     );
     paneles++;
-  } else await writeFile(`${SALIDA}/${n.id}/panel.json`, SIN_ACCESO);
+    accesos.panel.push(n.id);
+  }
   // Página de caja (/caja/<id>?k=<clave_caja>, B25c): reglas del programa y huella de la clave, nunca la clave
   // Con cumpleaños (B38) también: la lista del mes se maneja en la caja. Sin Mis premios, meta y tipo van en null.
   if (n.claveCaja && (n.premios || n.cumple)) {
@@ -2223,7 +2270,8 @@ for (const n of negocios) {
       })
     );
     cajas++;
-  } else await writeFile(`${SALIDA}/${n.id}/caja.json`, SIN_ACCESO);
+    accesos.caja.push(n.id);
+  }
   console.log(`  ✔ ${n.id}${n.alias ? ' / ' + n.alias : ''} — ${n.nombre} (${n.botones.length + (n.resena ? 1 : 0)} botones${n.estilo === 'premium' ? ', premium' : ''})`);
 }
 
@@ -2237,8 +2285,8 @@ for (const n of pausadosLista) {
     await mkdir(`${SALIDA}/${carpeta}`, { recursive: true });
     await writeFile(`${SALIDA}/${carpeta}/index.html`, html);
   }
-  if (!RESERVADOS.includes(n.id)) for (const f of ['panel.json', 'caja.json']) await writeFile(`${SALIDA}/${n.id}/${f}`, SIN_ACCESO);
 }
+await writeFile(`${SALIDA}/accesos.json`, JSON.stringify(accesos));
 await writeFile(`${SALIDA}/404.html`, paginaSimple('Esta tarjeta no está disponible', 'Pídele al negocio que la revise o intenta de nuevo más tarde.'));
 await writeFile(`${SALIDA}/robots.txt`, 'User-agent: *\nDisallow: /\n');
 if (CONTADOR_URL && !contadorListo()) console.log(`⚠ CONTADOR_URL "${CONTADOR_URL}" no es una dirección https válida. Los botones van directo y no se cuentan.`);
@@ -2249,4 +2297,5 @@ if (contadorListo()) console.log(`  · Contador activo: los botones pasan por ${
 if (paneles) console.log(`  · Panel de resultados para ${paneles} negocio(s): /panel/<id>?k=<clave_panel>`);
 if (cajas) console.log(`  · Caja de los empleados (Mis premios o cumpleaños) en ${cajas} negocio(s): /caja/<id>?k=<clave_caja>`);
 
-console.log(`\nListo: ${negocios.length} páginas creadas, ${pausados} pausadas, ${advertencias.length} advertencias.`);
+const nPruebas = negocios.filter((n) => n.prueba).length;
+console.log(`\nListo: ${negocios.length} páginas creadas${nPruebas ? ` (${nPruebas} de prueba)` : ''}, ${pausados} pausadas, ${advertencias.length} advertencias.`);

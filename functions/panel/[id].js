@@ -2,6 +2,7 @@
 // /panel/<id>?k=<clave_panel>&ver=cumple&cm=<1-12>: lista de cumpleaños del mes (B31), con acciones por POST.
 // Sin la clave correcta no muestra nada. No lleva JavaScript y no se guarda en caché.
 // Como la lista de cumpleaños tiene nombres y celulares, diez claves equivocadas en una hora bloquean esa conexión.
+import { archivoPrivado } from '../../servidor/acceso.js';
 import { slugValido } from '../../servidor/contador.js';
 import { cabeceras, cifras, cifrasPremios, claveValida, hoyColombia, paginaAviso, paginaCumple, paginaPanel } from '../../servidor/panel.js';
 import { anotarFallo, bloqueado } from '../../servidor/caja.js';
@@ -20,13 +21,7 @@ async function entrar(context) {
   const limite = 'panel:' + id; // contador aparte del de la caja
   if (await bloqueado(env.CONTADOR, request, limite)) return paginaAviso(...BLOQUEADO);
 
-  let datos = null;
-  try {
-    const r = await env.ASSETS.fetch(new URL(`/${id}/panel.json`, request.url));
-    if (r.ok) datos = await r.json();
-  } catch {
-    datos = null;
-  }
+  const datos = await archivoPrivado(env, request, id, 'panel');
   if (!datos) return paginaAviso(...NO_VALIDO); // negocio sin panel: no se escribe nada en la base
   if (!(await claveValida(datos, clave))) {
     await anotarFallo(env.CONTADOR, request, limite);

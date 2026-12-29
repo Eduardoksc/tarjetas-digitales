@@ -76,7 +76,7 @@ Pestaña **Negocios**, fila 1 con estos encabezados (el orden no importa; solo a
 | `boton5_…` a `boton9_…` | Más botones extra, con las mismas tres columnas. Crea solo las columnas que vayas a usar. El máximo es `boton9` | No |
 | `orden_botones` | El orden de los botones cuadrados | No |
 | `estilo` | Vacío = diseño normal; `premium` = negro y oro | No |
-| `portada` | Foto del local o de un producto, guardada en la carpeta `logos/` (ej. `foto005.jpg`). Va arriba, en grande. El robot la recorta y la aligera | No |
+| `portada` | Déjala vacía: el robot usa la foto `portada` de la carpeta del negocio (ej. `logos/005/portada.jpg`). Va arriba, en grande. El robot la recorta y la aligera | No |
 | `wifi_red`, `wifi_clave` | Nombre y clave del Wi-Fi para clientes. Aparece un botón "Wi-Fi gratis" que muestra los datos al tocarlo | No |
 | `nombre_en_logo` | `si` si el logo ya trae el nombre escrito: así no se repite debajo | No |
 | `instagram`, `facebook`, `tiktok`, `youtube`, `x`, `telegram` | El usuario (`@minegocio`) o el enlace completo de cada red. Salen como círculos con el ícono al final de la página | No |
@@ -482,15 +482,22 @@ Una tarjeta impresa no se corrige, **el enlace sí**. Por eso todo QR y NFC llev
 
 ## Cómo agregar un negocio nuevo (5 minutos)
 
-1. Copia el logo (y la portada, si hay) a la carpeta `logos/` del proyecto y dale doble clic a **Subir imágenes** en el escritorio.
+1. En la carpeta `logos/` del proyecto, crea una carpeta con el id del negocio (ej. `logos/015/`), guarda ahí las fotos con los nombres `logo` y `portada`, y dale doble clic a **Subir imágenes** en el escritorio.
 2. En la hoja agrega una fila: el siguiente `id`, `activo`, nombre, color, logo y enlaces.
 3. Espera unos minutos, o presiona **Publicar ahora**.
 4. Abre `tudominio.co/004` en tu celular y **pruébalo antes de entregar**: reseña, catálogo, WhatsApp y los demás botones.
 5. Genera el QR de ese enlace.
 
-**Dar de alta o editar un negocio con el formulario.** En la hoja, **Tarjetas → Nuevo negocio** abre una ventana con 5 secciones: datos básicos, botones (WhatsApp, pagos, catálogo, hasta 6 botones más y el orden), contenido (reseñas, Wi-Fi y redes), fidelización (premios, cumpleaños y claves, con botón **Generar**) y revisar y publicar. Trae el siguiente id libre y empieza **pausado**, como borrador.
+**Clientes y pruebas van en pestañas distintas.**
 
-1. Si el negocio tiene logo o portada, cópialos a la carpeta `logos/` y dale doble clic a **Subir imágenes** en el escritorio. El formulario lee la carpeta de GitHub, no la de tu computador: en un minuto aparecen en la lista (cierra el formulario y vuelve a abrirlo). Usa nombres sin tildes, ñ ni paréntesis, como `logo015.png`.
+- **Negocios:** solo clientes reales. Su id es el número del QR impreso (ej. `015`).
+- **Negocios prueba:** las muestras para vender. Su id es un nombre (ej. `demo-barberia`), nunca un número. Así un QR vendido nunca cae sobre una muestra.
+
+En la hoja, **Tarjetas → Nueva prueba** crea una muestra. Cuando la vendas, ábrela con **Editar negocio**, toca **Pasar a producción…** y escribe el número del QR: la fila pasa a Negocios con sus fotos y el panel empieza a contar desde ese día. Después usa **Guardar y publicar ahora**. **No le cambies el dueño a un número ya usado:** las visitas, los sellos y los cumpleaños quedan guardados con ese número.
+
+**Dar de alta o editar un negocio con el formulario.** En la hoja, **Tarjetas → Nuevo negocio (cliente)** abre una ventana con 5 secciones: datos básicos, botones (WhatsApp, pagos, catálogo, hasta 6 botones más y el orden), contenido (reseñas, Wi-Fi y redes), fidelización (premios, cumpleaños y claves, con botón **Generar**) y revisar y publicar. Trae el siguiente id libre y empieza **pausado**, como borrador.
+
+1. Si el negocio tiene logo o portada, crea la carpeta `logos/<id>/` (ej. `logos/015/`), guárdalos con los nombres **logo** y **portada** (da igual si son `.jpg`, `.png` o `.webp`) y dale doble clic a **Subir imágenes** en el escritorio. El robot los encuentra solo: no hay que escribir nada en la hoja. En el formulario, la sección Imagen muestra ✔ cuando ya están en GitHub (cierra y vuelve a abrir). Para cambiar una foto, reemplaza el archivo; deja un solo `logo` y una sola `portada` por carpeta.
 
    **Subir imágenes** (`subir-imagenes.bat`) sube solo la carpeta `logos/`: lo nuevo, lo cambiado y lo borrado. Si no hay nada nuevo, lo dice. Si falla, revisa el internet y vuelve a intentarlo.
 2. Llena las secciones. Los contadores avisan si un texto es muy largo.
@@ -559,7 +566,7 @@ Crea la carpeta `dist` con las páginas y muestra los avisos en español. Abre `
 | "Falta la dirección de la hoja" | No existen las variables | Paso 4 (pestaña **Variables**, no Secrets) |
 | Sale "Esta tarjeta no está disponible" | El enlace no coincide con un `id`, o el `id` perdió los ceros | Formato de la columna `id` como texto sin formato; vuelve a ejecutar el robot |
 | Un negocio no aparece | Estado distinto de `activo`, o la fila tiene errores | Mira los ⚠ en el paso "Crear las páginas desde la hoja" |
-| El logo no se ve, sale la inicial | El archivo no está subido a GitHub, o el nombre en la columna `logo` no coincide | Confirma que el logo esté en `logos/` **y subido** (commit y push). Las mayúsculas y la extensión ya no importan (`logo005`, `logo005.png` y `LOGO005.PNG` sirven). El aviso lista los archivos que existen |
+| El logo no se ve, sale la inicial | La foto no está en la carpeta del negocio, no se llama `logo`, o no se ha subido a GitHub | Debe estar en `logos/<id>/` con el nombre `logo` (ej. `logos/015/logo.png`). Después, doble clic a **Subir imágenes** |
 | Aviso "… no sirve. Usa una página, un teléfono o un correo" | En `botonN_url` hay un número incompleto, un correo mal escrito, otro tipo de enlace o un enlace con usuario y clave | Corrígelo como en "Llamar y correo" |
 | Un botón no abre la página correcta | En la celda quedó un texto (ej. "Sedes") en vez de un enlace | Pega el enlace, o usa Insertar → Vínculo; el robot avisa con ⚠ si no es un enlace válido |
 | El logo se ve borroso | El archivo es muy pequeño | Pide un SVG o un PNG de más de 800 px |

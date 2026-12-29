@@ -70,6 +70,8 @@
   <div class="fila-top">
     <h1 id="titulo">Cargando…</h1>
     <select id="elegir" class="oculto" style="width:auto;max-width:280px" aria-label="Elegir negocio"></select>
+    <button type="button" class="btn oculto" id="btnProduccion">Pasar a producción…</button>
+    <span id="chipPrueba" class="estado oculto">Prueba</span>
     <span id="chipEstado" class="estado"></span>
   </div>
   <nav class="pasos" id="pasos">
@@ -99,8 +101,8 @@
     <h2>Imagen</h2>
     <div class="g3">
       <label class="c"><span>Color de la marca</span><span class="color"><input type="color" id="colorPick"><input data-c="color" placeholder="#1f6f5c"></span></label>
-      <label class="c"><span>Logo <i>archivo de logos/</i></span><input data-c="logo" data-lista="imagenes" data-vacio="Sin logo (muestra la inicial)"></label>
-      <label class="c"><span>Portada (foto arriba)</span><input data-c="portada" data-lista="fotos" data-vacio="Sin foto"></label>
+      <label class="c" id="campoLogo"><span>Logo <i>archivo de logos/</i></span><input data-c="logo" data-lista="imagenes" data-vacio="Sin logo (muestra la inicial)"></label>
+      <label class="c" id="campoPortada"><span>Portada (foto arriba)</span><input data-c="portada" data-lista="fotos" data-vacio="Sin foto"></label>
       <label class="c"><span>Fondo del logo</span><select data-c="logo_fondo"><option value="">Automático</option><option value="blanco">Blanco</option><option value="oscuro">Oscuro</option><option value="sin">Sin placa</option></select></label>
       <label class="c"><span>Forma del logo</span><select data-c="logo_forma"><option value="">Círculo</option><option value="cuadrado">Cuadrado</option></select></label>
       <label class="check"><input type="checkbox" data-c="nombre_en_logo" data-si="si"> El logo ya trae el nombre escrito</label>
@@ -232,6 +234,7 @@
 
 <script>
 var ID_INICIAL = <?!= JSON.stringify(idInicial) ?>;
+var PRUEBA_INICIAL = <?!= JSON.stringify(pruebaInicial) ?>;
 var ICONOS = ['instagram', 'facebook', 'tiktok', 'youtube', 'x', 'telegram', 'maps', 'waze', 'menu', 'catalogo', 'domicilio', 'tienda', 'reservas', 'llamar', 'correo', 'horario', 'promos', 'pago', 'formulario', 'web', 'enlace', 'iglesia', 'personas', 'boda', 'salud', 'casa', 'documento', 'tijeras', 'info', 'regalo', 'cumpleanos', 'premio', 'vip', 'sellos', 'descuento', 'cafe', 'corazon', 'compartir', 'mascotas'];
 var EXTRAS = ['4', '5', '6', '7', '8', '9'];
 var CAMPOS_EXTRA = ['texto', 'url', 'icono', 'detalle', 'etiqueta', 'campos'];
@@ -480,6 +483,34 @@ function pintarOrden() {
   });
 }
 
+// Fotos: manda la carpeta del negocio (logos/<id>/logo.* y portada.*). Si la tiene, la lista de esa foto se esconde.
+function fotosDelNegocio() {
+  var id = v('id').toLowerCase();
+  function propia(tipo) { return !!id && LISTAS.imagenes.some(function (n) { return n.toLowerCase().indexOf(id + '/' + tipo + '.') === 0; }); }
+  var logo = propia('logo'), portada = propia('portada');
+  $('#campoLogo').classList.toggle('oculto', logo);
+  $('#campoPortada').classList.toggle('oculto', portada);
+  $('#ayudaImagenes').textContent = estado.sinFotos ? 'No pude leer las fotos de GitHub ahora. Si están en logos/' + id + '/, el robot las usa igual.' :
+    'Fotos en logos/' + id + '/: logo ' + (logo ? '✔' : '— falta') + ' · portada ' + (portada ? '✔' : '— falta') + '. Para ponerlas o cambiarlas: guárdalas en esa carpeta con el nombre "logo" o "portada" y dale doble clic a "Subir imágenes".';
+}
+$('#campoId').addEventListener('input', fotosDelNegocio);
+
+$('#btnProduccion').onclick = function () {
+  var numero = prompt('Número del QR que vendiste a ' + (v('nombre') || estado.id) + '. Se usa lo último guardado; si cambiaste algo, cancela y guarda primero.', estado.siguienteId);
+  if (!numero) return;
+  var b = $('#btnProduccion');
+  b.disabled = true;
+  mensaje('Pasando a producción…');
+  google.script.run
+    .withSuccessHandler(function (id) {
+      b.disabled = false;
+      mensaje('Listo: ahora es el cliente ' + id + '. Revisa los datos y usa "Guardar y publicar ahora".', 'bien');
+      cargar(id);
+    })
+    .withFailureHandler(function (e) { b.disabled = false; mensaje(e.message, 'mal'); })
+    .pasarAProduccion(estado.id, numero);
+};
+
 // ---------- Cargar ----------
 function cargar(id) {
   $('#cargando').classList.remove('oculto');
@@ -494,17 +525,18 @@ function llenar(r) {
   // Imágenes de logos/
   LISTAS.imagenes = r.imagenes || [];
   LISTAS.fotos = LISTAS.imagenes.filter(function (n) { return !/\.svg$/i.test(n); });
-  $('#ayudaImagenes').textContent = r.imagenes ? 'Logo y portada salen de la carpeta logos/ de GitHub (' + r.imagenes.length + ' archivos). Si subiste uno nuevo y no aparece, espera un minuto y vuelve a abrir el formulario.' : 'No pude leer la carpeta logos/ de GitHub: usa "Escribir otro…" y pon el nombre del archivo.';
+  estado.sinFotos = !r.imagenes;
   $$('main [data-lista]').forEach(armarCombo);
   // Selector de negocios
   var sel = $('#elegir');
-  sel.innerHTML = '<option value="">Elegir negocio…</option>' + r.negocios.map(function (n) { return '<option value="' + esc(n.id) + '">' + esc(n.id + ' · ' + n.nombre) + '</option>'; }).join('');
+  sel.innerHTML = '<option value="">Elegir negocio…</option>' + r.negocios.map(function (n) { return '<option value="' + esc(n.id) + '">' + esc((n.prueba ? 'Prueba: ' : '') + n.id + ' · ' + n.nombre) + '</option>'; }).join('');
   sel.onchange = function () { if (sel.value) cargar(sel.value); };
 
   $$('[data-c]').forEach(function (el) { if (el.type === 'checkbox') el.checked = false; else el.value = ''; if (el._sel) llenarCombo(el); });
   estado.extras = [];
   if (r.datos) {
     estado.esNuevo = false;
+    estado.prueba = r.esPrueba;
     estado.id = r.datos.id;
     Object.keys(r.datos).forEach(function (c) { poner(c, r.datos[c]); });
     EXTRAS.forEach(function (n) {
@@ -520,14 +552,19 @@ function llenar(r) {
   } else {
     estado.esNuevo = true;
     estado.id = '';
-    poner('id', r.siguienteId);
+    estado.prueba = PRUEBA_INICIAL;
+    poner('id', PRUEBA_INICIAL ? 'demo-' : r.siguienteId);
     poner('estado', 'pausado');
     estado.orden = ['pago', 'catalogo', 'cumple'];
-    $('#titulo').textContent = ID_INICIAL === '?' ? 'Editar negocio' : 'Nuevo negocio';
+    $('#titulo').textContent = ID_INICIAL === '?' ? 'Editar negocio' : PRUEBA_INICIAL ? 'Nueva prueba' : 'Nuevo negocio';
     if (ID_INICIAL === '?') mensaje('Elige el negocio arriba a la derecha.');
   }
   sel.classList.toggle('oculto', estado.esNuevo && ID_INICIAL !== '?');
   $('#campoId').readOnly = !estado.esNuevo;
+  estado.siguienteId = r.siguienteId;
+  $('#chipPrueba').classList.toggle('oculto', !estado.prueba);
+  $('#btnProduccion').classList.toggle('oculto', !estado.prueba || estado.esNuevo);
+  fotosDelNegocio();
   sincronizarColor();
   premioVisible();
   pintarExtras();
@@ -587,6 +624,7 @@ function revisar() {
   var items = [], ok = function (t) { items.push(['ok', t]); }, av = function (t) { items.push(['av', t]); }, er = function (t) { items.push(['er', t]); };
   var id = v('id').toLowerCase();
   if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) er('El id debe usar solo letras minúsculas, números o guiones.');
+  if (estado.esNuevo && estado.prueba && /^(\d+|demo-)$/.test(id)) er('Ponle un nombre a la prueba, como demo-barberia. Los números son para los QR vendidos.');
   if (!v('nombre')) er('Falta el nombre del negocio.'); else ok('Nombre: ' + v('nombre'));
   if (v('alias') && !/^[a-z0-9][a-z0-9-]*$/.test(v('alias').toLowerCase())) er('El alias debe usar solo letras minúsculas, números o guiones.');
   if (v('color') && !/^#?[0-9a-f]{6}$/i.test(v('color'))) av('El color debe tener 6 dígitos, como #1f6f5c. Si no, se usa el verde por defecto.');
@@ -648,7 +686,7 @@ function recoger() {
   valores.orden_botones = estado.orden.filter(accionActiva).map(function (t) { return claveDe[t] || t; }).join(', ');
   // Solo columnas que existen en la hoja; un botón extra vacío sí se manda, para borrar lo que hubiera
   Object.keys(valores).forEach(function (c) { if (estado.columnas.indexOf(c) < 0 && !valores[c]) delete valores[c]; });
-  return { id: v('id').toLowerCase(), esNuevo: estado.esNuevo, valores: valores };
+  return { id: v('id').toLowerCase(), esNuevo: estado.esNuevo, prueba: estado.prueba, valores: valores };
 }
 // Los enlaces quedan en gris hasta que el robot termina: abrirlos antes muestra "Enlace no válido"
 var turnoEspera = 0;
@@ -682,6 +720,7 @@ function guardar(publicar) {
       $('#btnGuardar').disabled = $('#btnPublicar').disabled = false;
       estado.esNuevo = false;
       estado.id = r.id;
+      $('#btnProduccion').classList.toggle('oculto', !estado.prueba);
       $('#campoId').readOnly = true;
       $('#titulo').textContent = 'Editar: ' + (v('nombre') || r.id);
       var activo = v('estado') === 'activo';

@@ -42,6 +42,8 @@ jobs:
         env:
           SHEET_ID: ${{ vars.SHEET_ID }}
           SHEET_GID: ${{ vars.SHEET_GID }}
+          # Pestaña "Negocios prueba" (muestras). Es el número gid de su dirección; no es un secreto
+          SHEET_GID_PRUEBAS: ${{ vars.SHEET_GID_PRUEBAS || '20261229' }}
           SHEET_CSV_URL: ${{ vars.SHEET_CSV_URL }}
           PIE_TEXTO: ${{ vars.PIE_TEXTO }}
           PIE_URL: ${{ vars.PIE_URL }}

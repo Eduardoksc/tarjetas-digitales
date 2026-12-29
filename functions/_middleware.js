@@ -5,7 +5,7 @@ import { contar, esRobot, slugValido } from '../servidor/contador.js';
 const PAGINA = /^\/([a-z0-9][a-z0-9-]*)\/(index\.html)?$/;
 const ORIGENES = ['qr', 'nfc'];
 
-const PROTEGIDOS = /(^|\/)(panel|caja)\.json$/;
+const PROTEGIDOS = /(^|\/)(panel|caja|accesos)\.json$/;
 function rutaProtegida(ruta) {
   let r = ruta;
   // Decodifica varias veces (%252E → %2E → .) y bloquea si no se puede decodificar

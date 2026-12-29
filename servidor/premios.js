@@ -3,6 +3,8 @@
 // autorización) está aparte, en premios_clientes (servidor/caja.js).
 // El cliente solo lee su avance (/premios/<id>/<código>). Sumar sellos y entregar el obsequio es de la caja (servidor/caja.js), con clave.
 
+import { archivoPrivado } from './acceso.js';
+
 // Sin 0, O, 1, I ni L, para que el empleado no se equivoque al escribirlo. Igual que ALFABETO_CODIGO en generar.mjs.
 export const ALFABETO_CODIGO = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 export const LARGO_CODIGO = 6;
@@ -27,27 +29,15 @@ export const TABLA_PREMIOS =
 
 // Reglas del programa que escribió el robot (dist/<id>/caja.json). null si el negocio no tiene "Mis premios".
 export async function reglasPremios(env, request, id) {
-  try {
-    const r = await env.ASSETS.fetch(new URL(`/${id}/caja.json`, request.url));
-    if (!r.ok) return null;
-    const datos = await r.json();
-    return Number.isInteger(datos.meta) ? datos : null;
-  } catch {
-    return null;
-  }
+  const datos = await archivoPrivado(env, request, id, 'caja');
+  return Number.isInteger(datos?.meta) ? datos : null;
 }
 
 // Datos de la caja (B38): el mismo caja.json, que también existe si el negocio solo tiene cumpleaños.
 // null si no tiene ni Mis premios ni cumpleaños.
 export async function datosCaja(env, request, id) {
-  try {
-    const r = await env.ASSETS.fetch(new URL(`/${id}/caja.json`, request.url));
-    if (!r.ok) return null;
-    const datos = await r.json();
-    return Number.isInteger(datos.meta) || datos?.cumple?.premio ? datos : null;
-  } catch {
-    return null;
-  }
+  const datos = await archivoPrivado(env, request, id, 'caja');
+  return Number.isInteger(datos?.meta) || datos?.cumple?.premio ? datos : null;
 }
 
 // Sellos de un código. Sin base, sin tabla o sin fila: 0 (todavía nadie le ha sumado).

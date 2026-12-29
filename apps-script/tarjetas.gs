@@ -1,6 +1,7 @@
 /**
  * Menú "Tarjetas" de la hoja (B39, 1 dic 2026):
- *   - Nuevo negocio / Editar negocio: abre el formulario (archivo HTML "Formulario").
+ *   - Nuevo negocio (cliente) / Nueva prueba / Editar negocio: abre el formulario (archivo HTML "Formulario").
+ *     Los clientes van en la pestaña Negocios; las muestras, en Negocios prueba (B45).
  *   - Publicar cambios ahora: le pide a GitHub que corra el robot ya.
  *
  * Este código NO está en el camino del cliente final: solo lo usas tú al editar.
@@ -20,14 +21,16 @@ const GITHUB_USUARIO = 'Eduardoksc';
 const GITHUB_REPO = 'tarjetas-digitales';
 const ROBOT = 'publicar.yml'; // archivo del robot en .github/workflows/
 const RAMA = 'main';
-const PESTANA = 'Negocios';
+const PESTANA = 'Negocios'; // clientes en producción
+const PESTANA_PRUEBAS = 'Negocios prueba'; // muestras: su id es un nombre, nunca un número de QR
 const SITIO = 'https://t.fides-link.com';
 const RESERVADOS = ['logos', 'fonts', 'ir', 'panel', 'caja', 'premios', 'cumple'];
 
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('Tarjetas')
-    .addItem('Nuevo negocio', 'nuevoNegocio')
+    .addItem('Nuevo negocio (cliente)', 'nuevoNegocio')
+    .addItem('Nueva prueba (muestra)', 'nuevaPrueba')
     .addItem('Editar negocio', 'editarNegocio')
     .addSeparator()
     .addItem('Publicar cambios ahora', 'publicarAhora')
@@ -35,34 +38,49 @@ function onOpen() {
 }
 
 function nuevoNegocio() {
-  abrirFormulario('');
+  abrirFormulario('', false);
+}
+
+function nuevaPrueba() {
+  abrirFormulario('', true);
 }
 
 // Abre el negocio de la fila donde está el cursor; si no hay, el formulario deja elegirlo
 function editarNegocio() {
-  const hoja = hojaNegocios();
-  const fila = hoja.getActiveRange() ? hoja.getActiveRange().getRow() : 0;
+  const hoja = SpreadsheetApp.getActive().getActiveSheet();
+  const esSuya = [PESTANA, PESTANA_PRUEBAS].indexOf(hoja.getName()) >= 0;
+  const fila = esSuya && hoja.getActiveRange() ? hoja.getActiveRange().getRow() : 0;
   let id = '';
   if (fila > 1) {
     const col = encabezados(hoja).indexOf('id');
     if (col >= 0) id = String(hoja.getRange(fila, col + 1).getDisplayValue()).trim().toLowerCase();
   }
-  abrirFormulario(id || '?');
+  abrirFormulario(id || '?', false);
 }
 
-function abrirFormulario(id) {
+function abrirFormulario(id, prueba) {
   const plantilla = HtmlService.createTemplateFromFile('Formulario');
   plantilla.idInicial = id;
+  plantilla.pruebaInicial = !!prueba;
   const html = plantilla.evaluate().setWidth(920).setHeight(700);
-  SpreadsheetApp.getUi().showModalDialog(html, id === '' ? 'Nuevo negocio' : 'Editar negocio');
+  SpreadsheetApp.getUi().showModalDialog(html, id !== '' ? 'Editar negocio' : prueba ? 'Nueva prueba' : 'Nuevo negocio');
 }
 
 // ---------- Lectura ----------
 
-function hojaNegocios() {
-  const hoja = SpreadsheetApp.getActive().getSheetByName(PESTANA);
-  if (!hoja) throw new Error('No encuentro la pestaña "' + PESTANA + '".');
+function hojaNegocios(prueba) {
+  const nombre = prueba ? PESTANA_PRUEBAS : PESTANA;
+  const hoja = SpreadsheetApp.getActive().getSheetByName(nombre);
+  if (!hoja) throw new Error('No encuentro la pestaña "' + nombre + '".');
   return hoja;
+}
+
+// Ids de una pestaña, en orden de fila (la posición 0 es la fila 2)
+function idsDe(hoja) {
+  const j = encabezados(hoja).indexOf('id');
+  const ultima = hoja.getLastRow();
+  if (j < 0) throw new Error('Falta la columna id en la fila 1 de "' + hoja.getName() + '".');
+  return ultima > 1 ? hoja.getRange(2, j + 1, ultima - 1, 1).getDisplayValues().map(function (f) { return String(f[0]).trim().toLowerCase(); }) : [];
 }
 
 // Igual que normalizar() de generar.mjs: minúsculas, sin tildes, lo demás pasa a "_"
@@ -82,30 +100,37 @@ function encabezados(hoja) {
 
 // Todo lo que necesita el formulario al abrirse
 function cargarFormulario(id) {
-  const hoja = hojaNegocios();
-  const cab = encabezados(hoja);
-  const ultima = hoja.getLastRow();
-  const filas = ultima > 1 ? hoja.getRange(2, 1, ultima - 1, cab.length).getDisplayValues() : [];
-  const iId = cab.indexOf('id');
-  const iNombre = cab.indexOf('nombre');
-  const iEstado = cab.indexOf('estado');
   const negocios = [];
   let datos = null;
+  let esPrueba = false;
+  let columnas = [];
   let mayor = 0;
-  filas.forEach(function (f) {
-    const fid = String(f[iId] || '').trim().toLowerCase();
-    if (!fid) return;
-    negocios.push({ id: fid, nombre: f[iNombre] || '', estado: f[iEstado] || '' });
-    if (/^\d+$/.test(fid)) mayor = Math.max(mayor, Number(fid));
-    if (fid === id) {
-      datos = {};
-      cab.forEach(function (c, j) {
-        if (c) datos[c] = f[j];
-      });
-    }
+  [false, true].forEach(function (prueba) {
+    const hoja = hojaNegocios(prueba);
+    const cab = encabezados(hoja);
+    const ultima = hoja.getLastRow();
+    const filas = ultima > 1 ? hoja.getRange(2, 1, ultima - 1, cab.length).getDisplayValues() : [];
+    const iId = cab.indexOf('id');
+    const iNombre = cab.indexOf('nombre');
+    const iEstado = cab.indexOf('estado');
+    if (!prueba) columnas = cab.filter(Boolean);
+    filas.forEach(function (f) {
+      const fid = String(f[iId] || '').trim().toLowerCase();
+      if (!fid) return;
+      negocios.push({ id: fid, nombre: f[iNombre] || '', estado: f[iEstado] || '', prueba: prueba });
+      if (/^\d+$/.test(fid)) mayor = Math.max(mayor, Number(fid));
+      if (fid === id && !datos) {
+        esPrueba = prueba;
+        datos = {};
+        cab.forEach(function (c, j) {
+          if (c) datos[c] = f[j];
+        });
+      }
+    });
   });
   return {
-    columnas: cab.filter(Boolean),
+    columnas: columnas,
+    esPrueba: esPrueba,
     negocios: negocios,
     datos: datos,
     siguienteId: String(mayor + 1).padStart(3, '0'),
@@ -114,14 +139,14 @@ function cargarFormulario(id) {
   };
 }
 
-// Archivos de logos/ en el repositorio (público). Si GitHub no responde, el formulario deja escribir el nombre.
+// Fotos de logos/ en el repositorio (público), con su carpeta: "012/logo.jpg". Si GitHub no responde, el formulario deja escribir el nombre.
 function listarImagenes() {
   try {
     const cache = CacheService.getScriptCache();
-    const guardado = cache.get('imagenes');
+    const guardado = cache.get('fotos');
     if (guardado) return JSON.parse(guardado);
     // El repositorio es público: primero sin token (el token solo tiene permiso de Actions) y, si GitHub limita, con él
-    const url = 'https://api.github.com/repos/' + GITHUB_USUARIO + '/' + GITHUB_REPO + '/contents/logos?ref=' + RAMA;
+    const url = 'https://api.github.com/repos/' + GITHUB_USUARIO + '/' + GITHUB_REPO + '/git/trees/' + RAMA + '?recursive=1';
     const cabeceras = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
     let r = UrlFetchApp.fetch(url, { headers: cabeceras, muteHttpExceptions: true });
     const token = (PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN') || '').trim();
@@ -131,14 +156,14 @@ function listarImagenes() {
     }
     if (r.getResponseCode() !== 200) return null;
     const lista = JSON.parse(r.getContentText())
-      .filter(function (a) {
-        return a.type === 'file' && /\.(png|jpe?g|webp|svg)$/i.test(a.name);
+      .tree.filter(function (a) {
+        return a.type === 'blob' && /^logos\/.+\.(png|jpe?g|webp|svg)$/i.test(a.path);
       })
       .map(function (a) {
-        return a.name;
+        return a.path.slice('logos/'.length);
       })
       .sort();
-    cache.put('imagenes', JSON.stringify(lista), 60);
+    cache.put('fotos', JSON.stringify(lista), 60);
     return lista;
   } catch (e) {
     return null;
@@ -148,17 +173,16 @@ function listarImagenes() {
 // ---------- Guardado ----------
 
 /**
- * datos: { id, esNuevo, valores: { columna: texto } }. Solo se escriben las columnas que manda el formulario;
+ * datos: { id, esNuevo, prueba, valores: { columna: texto } }. Solo se escriben las columnas que manda el formulario;
  * las demás (y las fórmulas) quedan igual.
  */
 function guardarNegocio(datos, publicar) {
   const bloqueo = LockService.getDocumentLock();
   bloqueo.waitLock(20000);
   try {
-    const hoja = hojaNegocios();
+    const prueba = !!datos.prueba;
+    const hoja = hojaNegocios(prueba);
     const cab = encabezados(hoja);
-    const iId = cab.indexOf('id');
-    if (iId < 0) throw new Error('Falta la columna id en la fila 1.');
     const id = String(datos.id || '').trim().toLowerCase();
     if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) throw new Error('El id debe usar solo letras minúsculas, números o guiones (ej: 015).');
     if (RESERVADOS.indexOf(id) >= 0) throw new Error('"' + id + '" es un nombre reservado. Usa otro id.');
@@ -167,11 +191,14 @@ function guardarNegocio(datos, publicar) {
     if (alias && RESERVADOS.indexOf(alias) >= 0) throw new Error('"' + alias + '" es un nombre reservado. Usa otro alias.');
 
     const ultima = Math.max(hoja.getLastRow(), 1);
-    const ids = ultima > 1 ? hoja.getRange(2, iId + 1, ultima - 1, 1).getDisplayValues().map(function (f) { return String(f[0]).trim().toLowerCase(); }) : [];
+    const ids = idsDe(hoja);
+    const otros = idsDe(hojaNegocios(!prueba));
+    if (datos.esNuevo && prueba && /^\d+$/.test(id)) throw new Error('Los números son para los QR de clientes. Usa un nombre para la prueba, como demo-barberia.');
+    if (otros.indexOf(id) >= 0) throw new Error('El id ' + id + ' ya existe en la pestaña "' + (prueba ? PESTANA : PESTANA_PRUEBAS) + '". Usa otro.');
     let fila = ids.indexOf(id) >= 0 ? ids.indexOf(id) + 2 : 0;
     if (datos.esNuevo && fila) throw new Error('Ya existe un negocio con el id ' + id + '. Usa otro.');
     if (!datos.esNuevo && !fila) throw new Error('No encontré el negocio ' + id + '. Recarga el formulario.');
-    if (alias && (ids.indexOf(alias) >= 0)) throw new Error('El alias "' + alias + '" es el id de otro negocio.');
+    if (alias && (ids.indexOf(alias) >= 0 || otros.indexOf(alias) >= 0)) throw new Error('El alias "' + alias + '" es el id de otro negocio.');
     if (!fila) {
       // Primera fila sin id (las fórmulas de enlace_panel y enlace_caja ya están puestas en las filas vacías)
       const vacia = ids.indexOf('');
@@ -212,6 +239,54 @@ function guardarNegocio(datos, publicar) {
       r.publicado = pedirPublicacion();
     }
     return r;
+  } finally {
+    bloqueo.releaseLock();
+  }
+}
+
+/**
+ * Pasa una prueba a la pestaña Negocios con el número del QR vendido (idNuevo). Copia los valores por encabezado,
+ * borra la fila de la prueba y conserva sus fotos: las de su carpeta siguen sirviendo ("demo-malva/logo").
+ */
+function pasarAProduccion(idPrueba, idNuevo) {
+  const bloqueo = LockService.getDocumentLock();
+  bloqueo.waitLock(20000);
+  try {
+    idNuevo = String(idNuevo || '').trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(idNuevo)) throw new Error('El id debe usar solo letras minúsculas, números o guiones (ej: 015).');
+    if (RESERVADOS.indexOf(idNuevo) >= 0) throw new Error('"' + idNuevo + '" es un nombre reservado. Usa otro id.');
+    const origen = hojaNegocios(true);
+    const destino = hojaNegocios(false);
+    const pos = idsDe(origen).indexOf(idPrueba);
+    if (pos < 0) throw new Error('No encontré la prueba ' + idPrueba + '. Recarga el formulario.');
+    const ids = idsDe(destino);
+    if (ids.indexOf(idNuevo) >= 0) throw new Error('El ' + idNuevo + ' ya lo tiene otro cliente. Usa otro número.');
+    if (idNuevo !== idPrueba && idsDe(origen).indexOf(idNuevo) >= 0) throw new Error('El ' + idNuevo + ' es el id de otra prueba.');
+
+    const cabO = encabezados(origen);
+    const valores = origen.getRange(pos + 2, 1, 1, cabO.length).getDisplayValues()[0];
+    const datos = {};
+    cabO.forEach(function (c, j) { if (c && !/^enlace_/.test(c)) datos[c] = valores[j]; });
+    datos.id = idNuevo;
+    datos.contar_desde = Utilities.formatDate(new Date(), 'America/Bogota', 'yyyy-MM-dd'); // el panel ignora lo anterior
+    const imagenes = listarImagenes() || [];
+    ['logo', 'portada'].forEach(function (tipo) {
+      if (imagenes.some(function (n) { return n.indexOf(idPrueba + '/' + tipo + '.') === 0; })) datos[tipo] = idPrueba + '/' + tipo;
+    });
+
+    const cab = encabezados(destino);
+    const faltan = Object.keys(datos).filter(function (c) { return String(datos[c]).trim() && cab.indexOf(c) < 0; });
+    if (faltan.length) throw new Error('En la pestaña "' + PESTANA + '" faltan estas columnas: ' + faltan.join(', ') + '. No se movió nada.');
+    const vacia = ids.indexOf('');
+    const fila = vacia >= 0 ? vacia + 2 : destino.getLastRow() + 1;
+    const rango = destino.getRange(fila, 1, 1, cab.length);
+    const formulas = rango.getFormulas()[0];
+    destino.getRange(fila, cab.indexOf('id') + 1).setNumberFormat('@'); // para que 015 no quede como 15
+    rango.setValues([cab.map(function (c, j) { return formulas[j] || (datos[c] == null ? '' : datos[c]); })]);
+    SpreadsheetApp.flush();
+    if (idsDe(destino)[fila - 2] !== idNuevo) throw new Error('No se pudo escribir la fila en "' + PESTANA + '". La prueba sigue en su sitio.');
+    origen.deleteRow(pos + 2);
+    return idNuevo;
   } finally {
     bloqueo.releaseLock();
   }

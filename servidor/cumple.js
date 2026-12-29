@@ -3,6 +3,7 @@
 // La lista la ve el dueño en su panel (/panel/<id>?k=…&ver=cumple), donde saluda por WhatsApp, marca el regalo
 // como canjeado y borra a pedido. En la caja (B38), el empleado ve la lista del mes con el celular oculto, busca por
 // celular y marca el regalo entregado; sus acciones usan el número de fila, nunca el celular. No se usa para nada más.
+import { archivoPrivado } from './acceso.js';
 import { ahoraColombia, celularValido, quien } from './caja.js';
 
 const MAX_ENVIOS = 10; // inscripciones por hora desde una misma conexión y para un mismo negocio
@@ -26,14 +27,8 @@ export const textoAutorizacion = (nombre) =>
 
 // Datos del negocio (caja.json, escrito por el robot; B38: el cumpleaños necesita clave_caja). null si no está activo.
 export async function datosCumple(env, request, id) {
-  try {
-    const r = await env.ASSETS.fetch(new URL(`/${id}/caja.json`, request.url));
-    if (!r.ok) return null;
-    const datos = await r.json();
-    return datos?.cumple?.premio ? datos : null;
-  } catch {
-    return null;
-  }
+  const datos = await archivoPrivado(env, request, id, 'caja');
+  return datos?.cumple?.premio ? datos : null;
 }
 
 // Nombre: sin caracteres de control ni espacios repetidos, de 2 a 40 letras
