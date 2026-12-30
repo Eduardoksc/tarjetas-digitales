@@ -119,6 +119,11 @@
       <label class="c"><span>Nombre *</span><input data-c="nombre" maxlength="60"></label>
       <label class="c"><span>Alias (opcional) <i>otra dirección, ej. barberiaelcorte</i></span><input data-c="alias" maxlength="40"></label>
     </div>
+    <div class="caja" style="margin-top:12px">
+      <h3>QR asignado</h3>
+      <label class="c"><span>Número impreso en el acrílico o la tarjeta NFC</span><input data-c="qr" id="campoQr" maxlength="60" placeholder="015" autocomplete="off"></label>
+      <p class="ayuda" id="ayudaQr" style="margin:6px 0 0"></p>
+    </div>
     <div class="g2" style="margin-top:10px">
       <label class="c"><span>Slogan <i data-cont="slogan"></i></span><input data-c="slogan" maxlength="80"></label>
       <label class="c"><span>Titular (frase grande) <i data-cont="titular" data-max="32"></i></span><input data-c="titular" placeholder="Nos encantó verte."></label>
@@ -337,7 +342,7 @@ function llenarCombo(input) {
   }
 }
 
-var estado = { esNuevo: true, id: '', columnas: [], extras: [], orden: [], sitio: 'https://t.fides-link.com', negocios: [], subiendo: {}, previa: {} };
+var estado = { esNuevo: true, id: '', columnas: [], extras: [], orden: [], sitio: 'https://t.fides-link.com', negocios: [], usosQr: [], subiendo: {}, previa: {} };
 var uid = 0;
 var $ = function (s, r) { return (r || document).querySelector(s); };
 var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -768,10 +773,44 @@ document.addEventListener('click', function (ev) {
   if (bien || !navigator.clipboard) listo(bien);
   else navigator.clipboard.writeText(b.getAttribute('data-copiar')).then(function () { listo(true); }, function () { listo(false); });
 });
-$('#campoId').addEventListener('input', fotosDelNegocio);
+$('#campoId').addEventListener('input', function () { estado.idTocado = true; fotosDelNegocio(); });
+// El id de un negocio nuevo sale del nombre mientras no se escriba a mano
+$('[data-c="nombre"]').addEventListener('input', function () {
+  if (!estado.esNuevo || estado.idTocado) return;
+  var limpio = normalizar(v('nombre')).replace(/[^a-z0-9]+/g, '-').replace(/^-+/, '');
+  poner('id', ((estado.prueba ? 'demo-' : '') + limpio).slice(0, 30).replace(/-+$/, estado.prueba && !limpio ? '-' : ''));
+  fotosDelNegocio();
+});
+
+// ---------- QR asignado (B50) ----------
+// { lista: ['015'], malos: ['x'] }; igual que numerosQr() de tarjetas.gs
+function leerQr() {
+  var r = { lista: [], malos: [] };
+  v('qr').split(/[,;\s]+/).filter(Boolean).forEach(function (p) {
+    if (!/^\d{1,6}$/.test(p)) return r.malos.push(p);
+    while (p.length < 3) p = '0' + p;
+    if (r.lista.indexOf(p) < 0) r.lista.push(p);
+  });
+  return r;
+}
+// Números escritos que hoy tiene otro negocio
+function qrDeOtros() {
+  var mios = leerQr().lista;
+  return estado.usosQr.filter(function (u) { return u.id !== v('id').toLowerCase() && mios.indexOf(u.qr) >= 0; });
+}
+function deQuien(u) { return (u.nombre || u.id) + (u.prueba ? ' (prueba)' : ''); }
+function pintarQr() {
+  var q = leerQr(), id = v('id').toLowerCase(), otros = qrDeOtros(), t;
+  if (q.malos.length) t = '✖ "' + q.malos[0] + '" no es un número.';
+  else if (otros.length) t = otros.map(function (u) { return u.propio ? '✖ El ' + u.qr + ' es la dirección propia de ' + deQuien(u) + ': usa otro.' : '⚠ El ' + u.qr + ' hoy abre ' + deQuien(u) + '. Al guardar te pregunto si lo pasas aquí.'; }).join(' ');
+  else if (q.lista.length) t = 'Quien escanee el ' + q.lista.join(' o el ') + ' verá esta tarjeta. Si tiene varios, sepáralos con coma.';
+  else if (/^\d+$/.test(id)) t = 'Este negocio ya abre con el QR ' + id + ', que es su id. Déjalo vacío, o agrega otro número si le entregas otro acrílico.';
+  else t = 'Sin número: la tarjeta solo abre con su enlace.';
+  $('#ayudaQr').textContent = t;
+}
 
 $('#btnProduccion').onclick = function () {
-  var numero = prompt('Número del QR que vendiste a ' + (v('nombre') || estado.id) + '. Se usa lo último guardado; si cambiaste algo, cancela y guarda primero.', estado.siguienteId);
+  var numero = prompt('Número del QR que vendiste a ' + (v('nombre') || estado.id) + '. Se usa lo último guardado; si cambiaste algo, cancela y guarda primero.', v('qr') || estado.siguienteQr);
   if (!numero) return;
   var b = $('#btnProduccion');
   b.disabled = true;
@@ -779,7 +818,7 @@ $('#btnProduccion').onclick = function () {
   google.script.run
     .withSuccessHandler(function (id) {
       b.disabled = false;
-      mensaje('Listo: ahora es el cliente ' + id + '. Sus claves de panel y caja son nuevas: entrega los enlaces nuevos. Revisa los datos y usa "Guardar y publicar ahora".', 'bien');
+      mensaje('Listo: ahora es el cliente ' + id + ', con su QR asignado. Sus claves de panel y caja son nuevas: entrega los enlaces nuevos. Revisa los datos y usa "Guardar y publicar ahora".', 'bien');
       cargar(id);
     })
     .withFailureHandler(function (e) { b.disabled = false; mensaje(e.message, 'mal'); })
@@ -795,6 +834,8 @@ function cargar(id) {
 function llenar(r) {
   estado.columnas = r.columnas;
   estado.negocios = r.negocios;
+  estado.usosQr = r.usosQr;
+  estado.idTocado = false;
   estado.sitio = r.sitio;
   $('#cargando').classList.add('oculto');
   // Imágenes de logos/
@@ -827,7 +868,8 @@ function llenar(r) {
   } else {
     estado.esNuevo = true;
     estado.id = '';
-    poner('id', PRUEBA_INICIAL ? 'demo-' : r.siguienteId);
+    poner('id', PRUEBA_INICIAL ? 'demo-' : '');
+    if (!PRUEBA_INICIAL) poner('qr', r.siguienteQr);
     poner('estado', 'pausado');
     estado.orden = ['pago', 'catalogo', 'cumple'];
     $('#titulo').textContent = ID_INICIAL === '?' ? (PRUEBA_INICIAL ? 'Editar prueba' : 'Editar negocio') : PRUEBA_INICIAL ? 'Nueva prueba' : 'Nuevo negocio';
@@ -835,7 +877,8 @@ function llenar(r) {
   }
   sel.classList.toggle('oculto', estado.esNuevo && ID_INICIAL !== '?');
   $('#campoId').readOnly = !estado.esNuevo;
-  estado.siguienteId = r.siguienteId;
+  estado.siguienteQr = r.siguienteQr;
+  pintarQr();
   $('#chipPrueba').classList.toggle('oculto', !estado.prueba);
   $('#btnProduccion').classList.toggle('oculto', !estado.prueba || estado.esNuevo);
   fotosDelNegocio();
@@ -893,14 +936,22 @@ $$('[data-generar]').forEach(function (b) {
     pintarEnlaces();
   };
 });
-document.addEventListener('input', function () { contadores(); pintarEnlaces(); });
+document.addEventListener('input', function () { contadores(); pintarEnlaces(); pintarQr(); });
 
 // ---------- Revisar ----------
 function revisar() {
   var items = [], ok = function (t) { items.push(['ok', t]); }, av = function (t) { items.push(['av', t]); }, er = function (t) { items.push(['er', t]); };
   var id = v('id').toLowerCase();
   if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) er('El id debe usar solo letras minúsculas, números o guiones.');
-  if (estado.esNuevo && estado.prueba && /^(\d+|demo-)$/.test(id)) er('Ponle un nombre a la prueba, como demo-barberia. Los números son para los QR vendidos.');
+  else if (estado.esNuevo && /^(\d+|demo-)$/.test(id)) er('El id debe ser un nombre, como ' + (estado.prueba ? 'demo-barberia' : 'barberia-el-corte') + '. El número impreso va en "QR asignado".');
+  var qr = leerQr();
+  if (qr.malos.length) er('QR asignado: "' + qr.malos[0] + '" no es un número. Escribe solo el número impreso, como 015.');
+  else if (qr.lista.length) ok('QR asignado: ' + qr.lista.join(', '));
+  else if (!estado.prueba && !/^\d+$/.test(id)) av('Sin QR asignado: ningún acrílico abre esta tarjeta.');
+  qrDeOtros().forEach(function (u) {
+    if (u.propio) er('El QR ' + u.qr + ' es la dirección propia de ' + deQuien(u) + ' y no se puede mover.');
+    else av('El QR ' + u.qr + ' hoy abre ' + deQuien(u) + '. Si lo guardas aquí, deja de abrir esa tarjeta.');
+  });
   if (!v('nombre')) er('Falta el nombre del negocio.'); else ok('Nombre: ' + v('nombre'));
   if (v('alias') && !/^[a-z0-9][a-z0-9-]*$/.test(v('alias').toLowerCase())) er('El alias debe usar solo letras minúsculas, números o guiones.');
   if (v('color') && !/^#?[0-9a-f]{6}$/i.test(v('color'))) av('El color debe tener 6 dígitos, como #1f6f5c. Si no, se usa el verde por defecto.');
@@ -993,7 +1044,11 @@ function esperarPublicacion(desde, turno, vueltas) {
 }
 function guardar(publicar) {
   if (!revisar()) { irA('5'); mensaje('Corrige lo que está marcado con ✖ antes de guardar.', 'mal'); return; }
-  var datos = recoger();
+  var datos = recoger(), otros = qrDeOtros();
+  if (otros.length) {
+    if (!confirm(otros.map(function (u) { return 'El QR ' + u.qr + ' hoy abre ' + deQuien(u) + '.'; }).join('\n') + '\n\n¿Pasarlo a ' + v('nombre') + '? Las visitas y los datos de cada negocio no se mezclan.')) return mensaje('No se guardó nada. Cambia el número en "QR asignado".');
+    datos.moverQr = true;
+  }
   $('#btnGuardar').disabled = $('#btnPublicar').disabled = true;
   mensaje('Guardando…');
   google.script.run
@@ -1001,6 +1056,8 @@ function guardar(publicar) {
       $('#btnGuardar').disabled = $('#btnPublicar').disabled = false;
       estado.esNuevo = false;
       estado.id = r.id;
+      estado.usosQr = r.usosQr;
+      pintarQr();
       $('#btnProduccion').classList.toggle('oculto', !estado.prueba);
       $('#campoId').readOnly = true;
       $('#titulo').textContent = 'Editar: ' + (v('nombre') || r.id);

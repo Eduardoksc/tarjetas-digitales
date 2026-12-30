@@ -22,7 +22,7 @@ const GITHUB_REPO = 'tarjetas-digitales';
 const ROBOT = 'publicar.yml'; // archivo del robot en .github/workflows/
 const RAMA = 'main';
 const PESTANA = 'Negocios'; // clientes en producción
-const PESTANA_PRUEBAS = 'Negocios prueba'; // muestras: su id es un nombre, nunca un número de QR
+const PESTANA_PRUEBAS = 'Negocios prueba'; // muestras. En las dos, el id es un nombre y el número impreso va en la columna qr (B50)
 const SITIO = 'https://t.fides-link.com';
 const RESERVADOS = ['logos', 'fonts', 'ir', 'panel', 'caja', 'premios', 'cumple'];
 
@@ -84,6 +84,48 @@ function idsDe(hoja) {
   return ultima > 1 ? hoja.getRange(2, j + 1, ultima - 1, 1).getDisplayValues().map(function (f) { return String(f[0]).trim().toLowerCase(); }) : [];
 }
 
+// "15, 016" → ["015", "016"], igual que numerosQr() de generar.mjs
+function numerosQr(texto) {
+  const lista = [];
+  String(texto || '').split(/[,;\s]+/).filter(Boolean).forEach(function (p) {
+    if (!/^\d{1,6}$/.test(p)) throw new Error('El QR "' + p + '" no es un número. Escribe solo el número impreso, como 015.');
+    const n = p.padStart(3, '0');
+    if (lista.indexOf(n) < 0) lista.push(n);
+  });
+  return lista;
+}
+
+// Quién usa cada número impreso, en las dos pestañas: [{ qr, id, nombre, prueba, fila, propio }].
+// propio: el número es el id o el alias del negocio (no se puede mover).
+function usosQr() {
+  const usos = [];
+  [false, true].forEach(function (prueba) {
+    const hoja = hojaNegocios(prueba);
+    const cab = encabezados(hoja);
+    const ultima = hoja.getLastRow();
+    if (ultima < 2) return;
+    hoja.getRange(2, 1, ultima - 1, cab.length).getDisplayValues().forEach(function (f, i) {
+      const dato = function (c) { return cab.indexOf(c) < 0 ? '' : String(f[cab.indexOf(c)]).trim(); };
+      const id = dato('id').toLowerCase();
+      if (!id) return;
+      const anotar = function (qr, propio) { usos.push({ qr: qr, id: id, nombre: dato('nombre'), prueba: prueba, fila: i + 2, propio: propio }); };
+      [id, dato('alias').toLowerCase()].forEach(function (x) { if (/^\d+$/.test(x)) anotar(x, true); });
+      let qrs = [];
+      try { qrs = numerosQr(dato('qr')); } catch (e) { /* escrito a mano con un error: el robot lo avisa */ }
+      qrs.forEach(function (q) { anotar(q, false); });
+    });
+  });
+  return usos;
+}
+
+// Le quita un número al negocio que lo tenía, para dárselo a otro
+function quitarQr(uso) {
+  const hoja = hojaNegocios(uso.prueba);
+  const celda = hoja.getRange(uso.fila, encabezados(hoja).indexOf('qr') + 1);
+  const quedan = numerosQr(celda.getDisplayValue()).filter(function (q) { return q !== uso.qr; });
+  celda.setNumberFormat('@').setValue(quedan.join(', '));
+}
+
 // Igual que normalizar() de generar.mjs: minúsculas, sin tildes, lo demás pasa a "_"
 function normalizar(t) {
   return String(t || '')
@@ -105,7 +147,6 @@ function cargarFormulario(id) {
   let datos = null;
   let esPrueba = false;
   let columnas = [];
-  let mayor = 0;
   [false, true].forEach(function (prueba) {
     const hoja = hojaNegocios(prueba);
     const cab = encabezados(hoja);
@@ -119,7 +160,6 @@ function cargarFormulario(id) {
       const fid = String(f[iId] || '').trim().toLowerCase();
       if (!fid) return;
       negocios.push({ id: fid, nombre: f[iNombre] || '', estado: f[iEstado] || '', prueba: prueba });
-      if (/^\d+$/.test(fid)) mayor = Math.max(mayor, Number(fid));
       if (fid === id && !datos) {
         esPrueba = prueba;
         datos = {};
@@ -129,12 +169,15 @@ function cargarFormulario(id) {
       }
     });
   });
+  const usos = usosQr();
+  const mayor = usos.reduce(function (m, u) { return Math.max(m, Number(u.qr)); }, 0);
   return {
     columnas: columnas,
     esPrueba: esPrueba,
     negocios: negocios,
     datos: datos,
-    siguienteId: String(mayor + 1).padStart(3, '0'),
+    usosQr: usos,
+    siguienteQr: String(mayor + 1).padStart(3, '0'),
     imagenes: listarImagenes(),
     sitio: SITIO,
   };
@@ -216,7 +259,7 @@ function carpetaFotos() {
 // ---------- Guardado ----------
 
 /**
- * datos: { id, esNuevo, prueba, valores: { columna: texto } }. Solo se escriben las columnas que manda el formulario;
+ * datos: { id, esNuevo, prueba, moverQr, valores: { columna: texto } }. Solo se escriben las columnas que manda el formulario;
  * las demás (y las fórmulas) quedan igual.
  */
 function guardarNegocio(datos, publicar) {
@@ -236,11 +279,24 @@ function guardarNegocio(datos, publicar) {
     const ultima = Math.max(hoja.getLastRow(), 1);
     const ids = idsDe(hoja);
     const otros = idsDe(hojaNegocios(!prueba));
-    if (datos.esNuevo && prueba && /^\d+$/.test(id)) throw new Error('Los números son para los QR de clientes. Usa un nombre para la prueba, como demo-barberia.');
+    if (datos.esNuevo && /^\d+$/.test(id)) throw new Error('El id debe ser un nombre, como barberia-el-corte. El número impreso va en "QR asignado".');
     if (otros.indexOf(id) >= 0) throw new Error('El id ' + id + ' ya existe en la pestaña "' + (prueba ? PESTANA : PESTANA_PRUEBAS) + '". Usa otro.');
     let fila = ids.indexOf(id) >= 0 ? ids.indexOf(id) + 2 : 0;
     if (datos.esNuevo && fila) throw new Error('Ya existe un negocio con el id ' + id + '. Usa otro.');
     if (!datos.esNuevo && !fila) throw new Error('No encontré el negocio ' + id + '. Recarga el formulario.');
+    // QR asignados (B50): un número abre un solo negocio. Si lo tiene otro, solo se mueve con permiso (moverQr).
+    const qrs = numerosQr(datos.valores && datos.valores.qr);
+    const mudanzas = [];
+    if (qrs.length && cab.indexOf('qr') < 0) throw new Error('Falta la columna qr en la pestaña "' + hoja.getName() + '".');
+    usosQr().forEach(function (u) {
+      if (u.id === id) return;
+      if (alias && alias === u.qr) throw new Error('El ' + alias + ' ya lo usa ' + (u.nombre || u.id) + '. Usa otro alias.');
+      if (qrs.indexOf(u.qr) < 0) return;
+      if (u.propio) throw new Error('El QR ' + u.qr + ' es la dirección propia de ' + (u.nombre || u.id) + ' y no se puede mover. Usa otro número.');
+      if (!datos.moverQr) throw new Error('El QR ' + u.qr + ' ya lo tiene ' + (u.nombre || u.id) + '. Recarga el formulario para moverlo.');
+      mudanzas.push(u);
+    });
+    if (datos.valores && datos.valores.qr != null) datos.valores.qr = qrs.join(', ');
     if (alias && (ids.indexOf(alias) >= 0 || otros.indexOf(alias) >= 0)) throw new Error('El alias "' + alias + '" es el id de otro negocio.');
     if (!fila) {
       // Primera fila sin id (las fórmulas de enlace_panel y enlace_caja ya están puestas en las filas vacías)
@@ -265,6 +321,8 @@ function guardarNegocio(datos, publicar) {
       if (formulas[j]) return; // nunca se pisa una fórmula
       salida[j] = String(todos[col] == null ? '' : todos[col]).trim();
     });
+    mudanzas.forEach(quitarQr);
+    if (cab.indexOf('qr') >= 0) hoja.getRange(fila, cab.indexOf('qr') + 1).setNumberFormat('@'); // para que 015 no quede como 15
     rango.setValues([salida]);
     SpreadsheetApp.flush();
 
@@ -275,6 +333,7 @@ function guardarNegocio(datos, publicar) {
       panel: enlaceConClave(hoja, cab, fila, id, 'panel'),
       caja: enlaceConClave(hoja, cab, fila, id, 'caja'),
       sinColumna: sinColumna,
+      usosQr: usosQr(),
       publicado: null,
     };
     if (publicar) {
@@ -288,29 +347,35 @@ function guardarNegocio(datos, publicar) {
 }
 
 /**
- * Pasa una prueba a la pestaña Negocios con el número del QR vendido (idNuevo). Copia los valores por encabezado,
- * pone claves nuevas, borra la fila de la prueba y conserva sus fotos: las de su carpeta siguen sirviendo ("demo-malva/logo").
+ * Pasa una prueba a la pestaña Negocios y le asigna el QR vendido. Su id es un nombre fijo: el de la prueba sin "demo-"
+ * (demo-malva → malva), así los sellos y cumpleaños de prueba no pasan al cliente. Copia los valores por encabezado, pone claves nuevas, borra la fila de la prueba y conserva sus fotos: las de su carpeta siguen sirviendo ("demo-malva/logo").
  */
-function pasarAProduccion(idPrueba, idNuevo) {
+function pasarAProduccion(idPrueba, qr) {
   const bloqueo = LockService.getDocumentLock();
   bloqueo.waitLock(20000);
   try {
-    idNuevo = String(idNuevo || '').trim().toLowerCase();
-    if (!/^[a-z0-9][a-z0-9-]*$/.test(idNuevo)) throw new Error('El id debe usar solo letras minúsculas, números o guiones (ej: 015).');
-    if (RESERVADOS.indexOf(idNuevo) >= 0) throw new Error('"' + idNuevo + '" es un nombre reservado. Usa otro id.');
+    const qrs = numerosQr(qr);
+    if (!qrs.length) throw new Error('Escribe el número del QR vendido, como 015.');
+    let idNuevo = String(idPrueba).replace(/^demo-/, '');
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(idNuevo) || /^\d+$/.test(idNuevo) || RESERVADOS.indexOf(idNuevo) >= 0) idNuevo = idPrueba;
+    usosQr().forEach(function (u) {
+      if (u.id !== idPrueba && qrs.indexOf(u.qr) >= 0) throw new Error('El QR ' + u.qr + ' ya lo tiene ' + (u.nombre || u.id) + '. Quítaselo primero o usa otro número.');
+    });
     const origen = hojaNegocios(true);
     const destino = hojaNegocios(false);
     const pos = idsDe(origen).indexOf(idPrueba);
     if (pos < 0) throw new Error('No encontré la prueba ' + idPrueba + '. Recarga el formulario.');
     const ids = idsDe(destino);
-    if (ids.indexOf(idNuevo) >= 0) throw new Error('El ' + idNuevo + ' ya lo tiene otro cliente. Usa otro número.');
-    if (idNuevo !== idPrueba && idsDe(origen).indexOf(idNuevo) >= 0) throw new Error('El ' + idNuevo + ' es el id de otra prueba.');
+    if (ids.indexOf(idNuevo) >= 0) throw new Error('Ya hay un cliente con el id ' + idNuevo + '. No se movió nada.');
+    if (idNuevo !== idPrueba && idsDe(origen).indexOf(idNuevo) >= 0) throw new Error('El id ' + idNuevo + ' es de otra prueba. No se movió nada.');
 
     const cabO = encabezados(origen);
     const valores = origen.getRange(pos + 2, 1, 1, cabO.length).getDisplayValues()[0];
     const datos = {};
     cabO.forEach(function (c, j) { if (c && !/^enlace_/.test(c)) datos[c] = valores[j]; });
     datos.id = idNuevo;
+    datos.qr = qrs.join(', ');
+    if (String(datos.alias || '').trim().toLowerCase() === idNuevo) datos.alias = '';
     datos.contar_desde = Utilities.formatDate(new Date(), 'America/Bogota', 'yyyy-MM-dd'); // el panel ignora lo anterior
     // Claves nuevas: las de la prueba pudieron verse en demostraciones
     ['clave_panel', 'clave_caja'].forEach(function (c) {
@@ -329,7 +394,7 @@ function pasarAProduccion(idPrueba, idNuevo) {
     const fila = vacia >= 0 ? vacia + 2 : destino.getLastRow() + 1;
     const rango = destino.getRange(fila, 1, 1, cab.length);
     const formulas = rango.getFormulas()[0];
-    destino.getRange(fila, cab.indexOf('id') + 1).setNumberFormat('@'); // para que 015 no quede como 15
+    ['id', 'qr'].forEach(function (c) { destino.getRange(fila, cab.indexOf(c) + 1).setNumberFormat('@'); }); // para que 015 no quede como 15
     rango.setValues([cab.map(function (c, j) { return formulas[j] || (datos[c] == null ? '' : datos[c]); })]);
     SpreadsheetApp.flush();
     if (idsDe(destino)[fila - 2] !== idNuevo) throw new Error('No se pudo escribir la fila en "' + PESTANA + '". La prueba sigue en su sitio.');

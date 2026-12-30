@@ -1165,6 +1165,16 @@ function ordenarBotones(texto, etiqueta) {
   return [...pedidos, ...ORDEN_DEFECTO.filter((c) => !pedidos.includes(c))];
 }
 
+// Columna qr (B50): números impresos que abren esta tarjeta ("015, 016"). La hoja puede quitar los ceros: 15 → 015.
+function numerosQr(texto, etiqueta) {
+  const lista = [];
+  for (const parte of texto.split(/[,;\s]+/).filter(Boolean)) {
+    if (!/^\d{1,6}$/.test(parte)) avisar(`${etiqueta}: el QR "${parte}" no es un número (ej: 015). Se ignora.`);
+    else if (!lista.includes(parte.padStart(3, '0'))) lista.push(parte.padStart(3, '0'));
+  }
+  return lista;
+}
+
 async function prepararNegocio(fila, num) {
   const g = (k) => (fila[k] ?? '').trim();
   const etiqueta = `Fila ${num} (${g('id') || 'sin id'})`;
@@ -1182,7 +1192,7 @@ async function prepararNegocio(fila, num) {
   // Pausado: no se arma la tarjeta, pero se publica una página "no disponible" (B42) con su nombre y su alias
   if (!['activo', 'si', 'activa'].includes(estado)) {
     const aliasPausado = g('alias').toLowerCase();
-    return { id, pausado: true, nombre: g('nombre'), alias: slugValido(aliasPausado) ? aliasPausado : '' };
+    return { id, pausado: true, nombre: g('nombre'), alias: slugValido(aliasPausado) ? aliasPausado : '', qrs: numerosQr(g('qr'), etiqueta) };
   }
 
   const nombre = g('nombre');
@@ -1454,6 +1464,7 @@ async function prepararNegocio(fila, num) {
   return {
     id,
     alias: alias && slugValido(alias) ? alias : '',
+    qrs: numerosQr(g('qr'), etiqueta),
     ...paleta,
     portada,
     wifi,
@@ -2325,15 +2336,32 @@ for (const n of pausadosLista) {
   else n.alias = '';
 }
 
+// QR asignados (B50): cada número abre la tarjeta del negocio que lo tiene. Un id o un alias con ese número manda,
+// y entre dos negocios gana el activo y después el de la pestaña Negocios.
+const qrAsignados = {};
+for (const n of [...negocios, ...pausadosLista]) {
+  n.qrs = n.qrs.filter((q) => {
+    if (q === n.id || q === n.alias) return false; // ya abre esa dirección
+    if (nombresUsados.has(q)) {
+      avisar(`El QR ${q} del negocio ${n.id} ya lo usa ${qrAsignados[q] ?? 'otro negocio'}. Se ignora.`);
+      return false;
+    }
+    nombresUsados.add(q);
+    qrAsignados[q] = n.id;
+    return true;
+  });
+}
+
 const ITERACIONES_PANEL = 10000; // pocas, porque Cloudflare gratis da 10 ms por visita al panel
 // Negocios cuyo panel o caja se puede abrir hoy (servidor/acceso.js). Va en cada publicación: lo que no esté aquí no abre,
 // aunque Cloudflare guarde la copia vieja de su archivo.
-const accesos = { panel: [], caja: [] };
+// qr: a qué negocio se le cuenta cada número impreso. numeros: los que abren algo hoy (functions/_middleware.js).
+const accesos = { panel: [], caja: [], qr: qrAsignados, numeros: [...nombresUsados].filter((x) => /^\d+$/.test(x)) };
 let paneles = 0;
 let cajas = 0;
 for (const n of negocios) {
   const html = htmlPagina(plantillas[n.estilo], n);
-  for (const carpeta of [n.id, n.alias].filter(Boolean)) {
+  for (const carpeta of [n.id, n.alias, ...n.qrs].filter(Boolean)) {
     await mkdir(`${SALIDA}/${carpeta}`, { recursive: true });
     await writeFile(`${SALIDA}/${carpeta}/index.html`, html);
   }
@@ -2374,7 +2402,7 @@ for (const n of negocios) {
     cajas++;
     accesos.caja.push(n.id);
   }
-  console.log(`  ✔ ${n.id}${n.alias ? ' / ' + n.alias : ''} — ${n.nombre} (${n.botones.length + (n.resena ? 1 : 0)} botones${n.estilo === 'premium' ? ', premium' : ''})`);
+  console.log(`  ✔ ${n.id}${n.alias ? ' / ' + n.alias : ''}${n.qrs.length ? ' / QR ' + n.qrs.join(', ') : ''} — ${n.nombre} (${n.botones.length + (n.resena ? 1 : 0)} botones${n.estilo === 'premium' ? ', premium' : ''})`);
 }
 
 await writeFile(`${SALIDA}/index.html`, paginaSimple('Tarjeta digital', 'Escanea la tarjeta de un negocio para ver su página.'));
@@ -2383,7 +2411,7 @@ await writeFile(`${SALIDA}/index.html`, paginaSimple('Tarjeta digital', 'Escanea
 const RESERVADOS = ['logos', 'fonts', 'ir', 'panel', 'caja', 'premios', 'cumple'];
 for (const n of pausadosLista) {
   const html = paginaSimple('Página no disponible', `${n.nombre ? `La página de ${n.nombre}` : 'Esta página'} no está disponible en este momento.`);
-  for (const carpeta of [n.id, n.alias].filter((c) => c && !RESERVADOS.includes(c))) {
+  for (const carpeta of [n.id, n.alias, ...n.qrs].filter((c) => c && !RESERVADOS.includes(c))) {
     await mkdir(`${SALIDA}/${carpeta}`, { recursive: true });
     await writeFile(`${SALIDA}/${carpeta}/index.html`, html);
   }

@@ -81,6 +81,7 @@ Pestaña **Negocios**, fila 1 con estos encabezados (el orden no importa; solo a
 | `nombre_en_logo` | `si` si el logo ya trae el nombre escrito: así no se repite debajo | No |
 | `instagram`, `facebook`, `tiktok`, `youtube`, `x`, `telegram` | El usuario (`@minegocio`) o el enlace completo de cada red. Salen como círculos con el ícono al final de la página | No |
 | `alias` | Nombre corto extra para el enlace, ej. `estilonorte` | No |
+| `qr` | Número impreso en el acrílico o la tarjeta NFC que abre este negocio, ej. `015`. Si tiene varios, sepáralos con coma | No |
 
 **Íconos de los botones:** el robot elige el ícono solo, según el texto del botón y el enlace. "Pedidos" o "Domicilios" muestran una bolsa de entrega; "Sedes" o "Tiendas", una tienda; "Menú" o "Carta", cubiertos; "Citas", "Agendar" o "Reservas", un calendario (sirve para barberías, consultorios, spas…). Un enlace de **Rappi** muestra la bolsa y el texto "Pide en Rappi"; uno de Doctoralia, Calendly o Booksy, el calendario. Si quieres otro, elígelo de la lista en `boton4_icono` o escribe una palabra en español: el robot entiende mayúsculas, plurales y muchas palabras ("Iglesia", "Misas", "Grupos", "Requisitos", "Matrimonios", "Consultorio", "Barbería", "Conjunto", "Ayuda"…). Íconos disponibles: `menu`, `catalogo`, `domicilio`, `tienda`, `reservas`, `llamar`, `correo`, `horario`, `promos`, `pago`, `maps`, `waze`, `web`, `enlace`, `formulario`, `iglesia`, `personas`, `boda`, `salud`, `casa`, `documento`, `tijeras`, `info`, `regalo`, `cumpleanos`, `premio`, `vip`, `sellos`, `descuento`, `cafe`, `corazon`, `compartir`, `mascotas`. Los de fidelización también salen solos por el texto: "Regala una cita" muestra un regalo, "Tu cumpleaños" un pastel, "Mis premios" un trofeo, "Club" o "VIP" una corona, "Cliente frecuente" una tarjeta de sellos, "Descuento" un %, "Recomiéndanos" el símbolo de compartir y "Donaciones" un corazón. Si escribes una palabra que no conoce, el robot avisa y elige uno solo.
 
@@ -498,12 +499,19 @@ Una tarjeta impresa no se corrige, **el enlace sí**. Por eso todo QR y NFC llev
 
 **Clientes y pruebas van en pestañas distintas.**
 
-- **Negocios:** solo clientes reales. Su id es el número del QR impreso (ej. `015`).
-- **Negocios prueba:** las muestras para vender. Su id es un nombre (ej. `demo-barberia`), nunca un número. Así un QR vendido nunca cae sobre una muestra.
+- **Negocios:** solo clientes reales. Su id es un nombre fijo (ej. `barberia-el-corte`). Los más antiguos, como `012` y `014`, tienen el número como id y siguen igual.
+- **Negocios prueba:** las muestras para vender (ej. `demo-barberia`).
 
-En la hoja, **Tarjetas → Nueva prueba** crea una muestra. Cuando la vendas, ábrela con **Editar negocio**, toca **Pasar a producción…** y escribe el número del QR: la fila pasa a Negocios con sus fotos y el panel empieza a contar desde ese día. Las claves del panel y de la caja cambian: entrega los enlaces nuevos. Después usa **Guardar y publicar ahora**. **No le cambies el dueño a un número ya usado:** las visitas, los sellos y los cumpleaños quedan guardados con ese número.
+**El número impreso solo apunta a un negocio (QR asignado).** Escríbelo en **Datos básicos → QR asignado**. Quien escanee ese acrílico o acerque el celular a su NFC ve ese negocio.
 
-**Dar de alta o editar un negocio con el formulario.** En la hoja, **Tarjetas → Nuevo negocio (cliente)** abre una ventana con 5 secciones: datos básicos, botones (WhatsApp, pagos, catálogo, hasta 6 botones más y el orden), contenido (reseñas, Wi-Fi y redes), fidelización (premios, cumpleaños y claves, con botón **Generar**) y revisar y publicar. Trae el siguiente id libre y empieza **pausado**, como borrador.
+- **Cambiarlo de negocio:** abre el negocio nuevo, escribe el número y guarda. El formulario avisa quién lo tiene y pregunta si lo pasas. Cada negocio conserva sus visitas, sellos y cumpleaños; nada se mezcla.
+- **Se perdió un acrílico:** borra ese número del negocio y ponle otro. No pierde nada. El número perdido muestra "Esta tarjeta no está disponible" mientras no lo asignes.
+- **Dos acrílicos para un negocio:** escribe los dos números, separados por coma.
+- El cambio se ve cuando termina la publicación.
+
+En la hoja, **Tarjetas → Nueva prueba** crea una muestra. Cuando la vendas, ábrela con **Editar negocio**, toca **Pasar a producción…** y escribe el número del QR: la fila pasa a Negocios con sus fotos y ese QR, el id pierde el `demo-` (`demo-malva` queda como `malva`) y el panel empieza a contar desde ese día. Si la prueba no empezaba por `demo-`, conserva su id, así que revisa en el panel si quedaron cumpleaños de prueba. Las claves del panel y de la caja cambian: entrega los enlaces nuevos. Después usa **Guardar y publicar ahora**. **No uses la fila de un cliente para otro negocio:** las visitas, los sellos y los cumpleaños quedan guardados con su id. Crea uno nuevo y pásale el QR.
+
+**Dar de alta o editar un negocio con el formulario.** En la hoja, **Tarjetas → Nuevo negocio (cliente)** abre una ventana con 5 secciones: datos básicos, botones (WhatsApp, pagos, catálogo, hasta 6 botones más y el orden), contenido (reseñas, Wi-Fi y redes), fidelización (premios, cumpleaños y claves, con botón **Generar**) y revisar y publicar. Pone el id a partir del nombre, propone el siguiente número de QR y empieza **pausado**, como borrador.
 
 1. En **Datos básicos**, caja **Fotos**, toca **Subir logo** o **Subir portada** y elige la foto de tu computador, con cualquier nombre (JPG, PNG o WEBP). No hay que crear carpetas. Para cambiarla, toca **Cambiar**; para quitar una foto subida, **Quitar**. La tarjeta la muestra cuando guardas y se publica.
 
@@ -531,7 +539,7 @@ Para cambiar un negocio, ponte en cualquier celda de su fila y usa **Tarjetas �
 | **200 o más** | Una sola hoja se vuelve incómoda y todo depende de ti | Una hoja por cliente o una base de datos, un panel donde el cliente edite sus propios datos, y personas que te ayuden con el soporte |
 
 Reglas que sirven en todas las etapas:
-- **Nunca cambies un `id`** ni reutilices uno: está impreso en los habladores.
+- **Nunca cambies un `id`** ni reutilices uno: ahí se guardan las visitas, los sellos y los cumpleaños. Lo que sí puedes cambiar es el **QR asignado**.
 - **Un solo lugar para las claves** (Google, GitHub, dominio) con verificación en dos pasos.
 - **Pausa, no borres:** una fila pausada se puede reactivar sin reimprimir nada.
 - **El robot protege el sitio:** si la hoja falla o queda sin negocios activos, no publica nada y lo anterior sigue funcionando.

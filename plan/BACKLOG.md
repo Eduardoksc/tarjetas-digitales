@@ -91,6 +91,7 @@ Lo que se termine en cada sprint baja aquí, con la fecha.
 
 | # | Tarea | Fecha |
 |---|---|---|
+| B50 | QR asignado: el número impreso apunta a un negocio y se puede pasar a otro sin mezclar visitas, sellos ni cumpleaños; un número sin asignar no abre ninguna tarjeta (fuera del sprint, a pedido de Eduardo) | 30 dic 2026 |
 | B49 | Formulario a WhatsApp: comentario junto a la opción elegida ("Cuéntanos más") y aviso de que la fecha y la hora son una sugerencia que el negocio confirma (fuera del sprint, a pedido de Eduardo) | 29 dic 2026 |
 | B48 | Formulario a WhatsApp: las opciones ya no se pierden cuando también hay preguntas propias, y las preguntas y opciones se crean con botones, sin escribir rayas (fuera del sprint, a pedido de Eduardo) | 29 dic 2026 |
 | B44 | Botones **Subir logo** y **Subir portada** en el formulario: la foto va a Google Drive y el robot la descarga, con copia de respaldo. Ya no hay que crear carpetas (fuera del sprint, a pedido de Eduardo). Falta probarlo en la hoja real | 29 dic 2026 |
